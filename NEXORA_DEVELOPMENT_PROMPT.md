@@ -1,4 +1,4 @@
-# RENDERCHAIN CORE + CRYPTO EXCHANGE
+# NEXORA CORE + CRYPTO EXCHANGE
 
 ## AI Coding Agent Development Prompt
 
@@ -6,12 +6,12 @@
 
 You are a Senior Blockchain Engineer, Backend Engineer, Security Engineer, and Full-Stack Developer.
 
-Your task is to design, develop, test, and document **Renderchain**, an independent blockchain network with a cryptocurrency exchange platform built on top of it.
+Your task is to design, develop, test, and document **Nexora**, an independent blockchain network with a cryptocurrency exchange platform built on top of it.
 
 The project consists of two primary systems:
 
-1. **Renderchain Core** — An independent blockchain implementation with peer-to-peer networking, transaction processing, block production, consensus, wallet integration, and a blockchain explorer API.
-2. **Renderchain Exchange** — A cryptocurrency trading platform with user authentication, wallet management, order books, a trading engine, market data, and a web dashboard.
+1. **Nexora Core** — An independent blockchain implementation with peer-to-peer networking, transaction processing, block production, consensus, wallet integration, and a blockchain explorer API.
+2. **Nexora Exchange** — A cryptocurrency trading platform with user authentication, wallet management, order books, a trading engine, market data, and a web dashboard.
 
 The objective is to create a modular, maintainable, secure, and development-ready project that can initially run on a local development network.
 
@@ -26,7 +26,7 @@ Build a working prototype that can:
 - Create, sign, broadcast, and validate transactions.
 - Produce and validate blocks.
 - Maintain a consistent blockchain ledger across nodes.
-- Provide a native Renderchain test coin.
+- Provide a native Nexora development test coin.
 - Generate and manage blockchain wallets.
 - Expose blockchain data through a REST API.
 - Provide a basic blockchain explorer.
@@ -41,6 +41,7 @@ Build a working prototype that can:
 Use the following technologies unless a technical limitation justifies a documented alternative.
 
 **Blockchain Core**
+
 - Node.js
 - TypeScript
 - Express.js
@@ -52,6 +53,7 @@ Use the following technologies unless a technical limitation justifies a documen
 - Deterministic transaction and block serialization
 
 **Exchange Backend**
+
 - Node.js
 - TypeScript
 - Express.js
@@ -61,6 +63,7 @@ Use the following technologies unless a technical limitation justifies a documen
 - Structured request validation
 
 **Frontend**
+
 - Next.js
 - React
 - TypeScript
@@ -70,6 +73,7 @@ Use the following technologies unless a technical limitation justifies a documen
 - Light and dark themes
 
 **Development Tools**
+
 - npm
 - ESLint
 - Prettier
@@ -85,7 +89,7 @@ Use stable, compatible dependency versions and avoid unnecessary packages.
 Use a modular monorepo structure:
 
 ```text
-renderchain/
+nexora/
 ├── apps/
 │   ├── exchange-web/
 │   ├── exchange-api/
@@ -121,7 +125,7 @@ Adjust the structure when necessary while maintaining separation between blockch
 
 Use npm workspaces if they simplify development.
 
-### 5. Renderchain Core Requirements
+### 5. Nexora Core Requirements
 
 Implement typed data structures for:
 
@@ -233,9 +237,9 @@ Support node restarts, atomic state transitions where possible, database migrati
 
 Never store private keys in the blockchain database or application logs.
 
-### 6. Native Renderchain Test Coin
+### 6. Native Nexora Test Coin
 
-Create a native development asset with the provisional ticker **RNDR**.
+Create a native development asset with the provisional ticker **NEX**.
 
 Keep the ticker, genesis allocation, total supply, and token economics configurable. Verify symbol availability and potential naming conflicts before any public launch.
 
@@ -251,7 +255,7 @@ Implement:
 
 Do not create new coins implicitly during transaction processing. Document the genesis configuration and supply rules.
 
-The development coin must be clearly labeled as a test asset with no implied monetary value.
+The development coin must be clearly labeled as a test asset with no implied monetary value. The ticker NEX is provisional and does not establish a public token identity.
 
 ### 7. Wallet SDK
 
@@ -296,7 +300,7 @@ Clearly distinguish pending, confirmed, and failed transactions. Do not report a
 
 ### 9. Blockchain Explorer
 
-Build an explorer that displays:
+Build a Nexora Explorer that displays:
 
 - Network status
 - Current block height
@@ -308,9 +312,9 @@ Build an explorer that displays:
 - Transaction status
 - Peer information
 
-The explorer must use the Renderchain blockchain API and clearly label development-network information.
+The explorer must use the Nexora blockchain API and clearly label development-network information.
 
-### 10. Renderchain Exchange
+### 10. Nexora Exchange
 
 Build a simulated cryptocurrency exchange with a separate exchange database and blockchain ledger.
 
@@ -339,7 +343,7 @@ Implement a deterministic order-matching engine supporting:
 Example pairs:
 
 ```text
-RNDR/USDT
+NEX/USDT
 BTC/USDT
 ETH/USDT
 ```
@@ -433,6 +437,7 @@ Do not claim production security without independent verification.
 Create automated unit, integration, and end-to-end tests.
 
 **Unit tests**
+
 - Hash generation
 - Block creation and validation
 - Transaction signing and verification
@@ -443,6 +448,7 @@ Create automated unit, integration, and end-to-end tests.
 - Fee calculations
 
 **Integration tests**
+
 - API and database integration
 - Transaction broadcasting
 - Block propagation
@@ -485,36 +491,46 @@ All tests must be reproducible on a developer's machine.
 Work incrementally instead of generating the entire project in one unverified code dump.
 
 **Phase 1 — Project Foundation**
+
 - Inspect the repository.
 - Configure the monorepo and TypeScript.
 - Set up linting, formatting, environment configuration, README, and initial tests.
 
 **Phase 2 — Blockchain Core**
+
 - Implement data structures, deterministic hashing, signature verification, transaction validation, block validation, and state transitions.
 
 **Phase 3 — Persistent Storage**
+
 - Persist blocks, transactions, indexes, and account state.
 - Test restart and recovery.
 
 **Phase 4 — Three-Node P2P Network**
+
 - Implement peer connections, transaction and block broadcasting, synchronization, validation, and network tests.
 
 **Phase 5 — Consensus and Test Coin**
-- Implement development consensus, genesis configuration, RNDR test balances, transfers, and fees.
+
+- Implement development consensus, genesis configuration, NEX test balances, transfers, and fees.
 
 **Phase 6 — Blockchain API and Explorer**
+
 - Implement REST endpoints and connect the explorer to development-network data.
 
 **Phase 7 — Exchange Backend**
+
 - Implement authentication, simulated assets, exchange accounting, order books, matching, settlement, and real-time market updates.
 
 **Phase 8 — Exchange Frontend**
+
 - Build the dashboard, trading terminal, wallet, and order-history pages.
 
 **Phase 9 — Integration and Hardening**
+
 - Run tests, resolve type and lint errors, review security controls, and document limitations.
 
 **Phase 10 — Testnet Readiness Assessment**
+
 - Review consensus, networking, key management, accounting, recovery, monitoring, incident response, and independent security-audit requirements.
 
 Do not interpret testnet readiness as permission to launch a mainnet or production exchange.
@@ -618,7 +634,7 @@ Do not declare the project complete merely because source files were generated. 
 
 Start with **Phase 1 — Project Foundation**.
 
-Inspect the current repository before modifying anything. Then implement the smallest complete, testable increment of Renderchain Core.
+Inspect the current repository before modifying anything. Then implement the smallest complete, testable increment of **Nexora Core**.
 
 Prioritize correctness, deterministic behavior, testability, security, and clear documentation over feature quantity.
 
