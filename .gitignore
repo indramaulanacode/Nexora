@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Test and tooling output
+coverage/
+.vitest/
+
+# Local development chain data (per-node directories live inside .nexora-data/)
+.nexora-data/
+.nexora-data.deleted-*/
+
+# Environment and secrets — never commit real credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Framework caches
+.next/
+.turbo/

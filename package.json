@@ -1,0 +1,47 @@
+{
+  "name": "nexora",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nexora: independent blockchain network (Nexora Core) and simulated cryptocurrency exchange (development prototype, test assets only)",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "tsc -p tsconfig.json --noEmit --watch",
+    "build": "npm run build -w @nexora/shared-types && npm run build -w @nexora/config && npm run build -w @nexora/blockchain-crypto && npm run build -w @nexora/blockchain-core",
+    "clean": "node infrastructure/scripts/clean-dist.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "audit": "npm audit --audit-level=high",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "node infrastructure/scripts/phase-gate.mjs \"test:integration\" \"Phase 3 (persistent storage)\"",
+    "test:network": "node infrastructure/scripts/phase-gate.mjs \"test:network\" \"Phase 4 (three-node P2P network)\"",
+    "test:acceptance": "node infrastructure/scripts/phase-gate.mjs \"test:acceptance\" \"Phase 4 (three-node acceptance) and Phase 7 (exchange acceptance)\"",
+    "smoke": "npm run build && tsx scripts/smoke.ts",
+    "reset:dev-data": "node infrastructure/scripts/reset-dev-data.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.0",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

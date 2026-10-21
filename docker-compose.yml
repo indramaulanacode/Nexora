@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------------------
+# Nexora local infrastructure (development only).
+#
+# STATUS: NOT VERIFIED. Docker is not available on the machine used for Phase 1,
+# so this file has never been run. It is committed as a spec artifact and becomes
+# real infrastructure work in Phase 3 (chain persistence) and Phase 7 (exchange
+# Postgres + Redis). Until then, `npm test`, `npm run build` and `npm run smoke`
+# run entirely in-process and need none of the services below.
+#
+# Nothing here is production configuration: no volumes are backed up, no TLS, and
+# the credentials are throwaway local values.
+# ---------------------------------------------------------------------------
+name: nexora-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nexora_exchange
+      POSTGRES_USER: nexora
+      POSTGRES_PASSWORD: nexora-local-only
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nexora -d nexora_exchange']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+
+  # Node services are added in Phase 4, once blockchain-crypto-network exists and
+  # the three local nodes (127.0.0.1:4101-4103) can actually be started:
+  #   nexora-node-1, nexora-node-2, nexora-node-3
+  # They will each mount their own data directory (NEXORA_DATA_DIR/node-<id>) so a
+  # node never shares or overwrites another node's chain state.
+
+volumes:
+  postgres-data:
+  redis-data:

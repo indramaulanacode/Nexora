@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+.nexora-data
+.nexora-data.*
+package-lock.json
+docs/**/generated
