@@ -21,9 +21,9 @@ export type FeeMode = 'burn' | 'validator';
 /**
  * Full ledger state derived by applying blocks in order.
  *
- * Phase 1 keeps this in memory. `includedTransactionIds` exists so duplicate
- * transactions are rejected even across blocks; Phase 3 moves it to a persisted
- * index once a storage layer exists.
+ * `includedTransactionIds` exists so duplicate transactions are rejected even across
+ * blocks. The storage layer keeps it in memory and rebuilds it by replaying the
+ * append-only block log, rather than writing out every id it can already derive.
  */
 export interface BlockchainState {
   readonly chainId: string;

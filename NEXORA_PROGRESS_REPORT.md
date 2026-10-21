@@ -1,73 +1,119 @@
-# 🚀 Nexora L1 Development Progress Report
+# Nexora Development Progress Report
 
-## 📝 Project Overview
+Written against the working tree of this repository. Every statement below was checked by running the
+command it refers to; nothing here is a plan described as a result.
 
-**Nexora** has been evolved from a local simulation into a **Sovereign Layer 1 (L1) Blockchain**. The system is now built using the **Cosmos SDK** and **CometBFT**, transforming it into a professional Application-Specific Blockchain (App-Chain) with a native on-chain exchange.
+## What this repository actually contains
 
----
+A **TypeScript monorepo** implementing **Nexora Core** — an independent development blockchain network
+(Blocks + Transactions + P2P + Wallet + Explorer) and, in later phases, a **simulated** exchange
+dashboard. The governing specification is
+[`NEXORA_DEVELOPMENT_PROMPT.md`](NEXORA_DEVELOPMENT_PROMPT.md).
 
-## 🏗️ Architecture Summary
+There is **no Go code, no Cosmos SDK application, no CometBFT node, no `chain/` directory, no
+`x/exchange` module, no gRPC service, no IBC and no Keplr integration in this repository.**
 
-- **Core:** Cosmos SDK (State Machine) + CometBFT (Consensus Engine).
-- **Language:** Go (Golang) for the blockchain core; TypeScript/Next.js for the interface.
-- **Consensus:** Proof-of-Stake (PoS) with instant finality.
-- **Key Feature:** Native On-Chain Order Book and Matching Engine (No off-chain matching server).
+> ### About the other `NEXORA_L1_*.md` / `NEXORA_CLI_IMPLEMENTATION.md` documents
+>
+> Three files — `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and
+> `NEXORA_CLI_IMPLEMENTATION.md` — appeared in the repository root during development and describe a
+> different project: a Cosmos SDK / CometBFT "sovereign L1" with an on-chain order book, IBC and a
+> public testnet. They are **design proposals, not a record of this codebase**, and they contradict the
+> stack the approved plan selected (TypeScript, `node:crypto` Ed25519, WebSocket P2P, file-backed
+> storage).
+>
+> The previous version of this file claimed those proposals' "Phase 1: Chain Foundation" and "Phase 2:
+> The Exchange Module" were **complete and verified** — including a `nexorad` binary, an IAVL-backed
+> order book, a deterministic matching engine and a simulation table of matched orders. **None of that
+> exists here**: no such binary, no such module, no such test run. Those claims were removed. Any
+> future Go/Cosmos work must start as its own decision, with its own evidence, not as a status report.
 
----
+## Status against the specification's phases
 
-## ✅ Completed Phases
+| Phase | Scope                       | State                                                                                                                                                  |
+| ----- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | Project Foundation          | **Done** — workspaces, project references, ESM, strict TS, ESLint, Prettier, Vitest, env validation                                                    |
+| 2     | Blockchain Core             | **Mostly done** — hashing, serialization, Ed25519, transaction/block validation, state transitions. Missing: mempool service and block-production loop |
+| 3     | Persistent Storage          | **Done (development store)** — `@nexora/blockchain-storage`, replay-verified restart recovery                                                          |
+| 4     | Three-Node P2P Network      | Not started (only `NetworkMessage` types and P2P limits exist)                                                                                         |
+| 5     | Consensus and Test Coin     | Partial — dev genesis allocation, transfers, fee burning/payout; **no consensus protocol**                                                             |
+| 6     | Blockchain API and Explorer | Not started (`blockchainStatus()` is the only prepared read model)                                                                                     |
+| 7     | Exchange Backend            | Not started                                                                                                                                            |
+| 8     | Exchange Frontend           | Not started (no `apps/` directory yet)                                                                                                                 |
+| 9     | Integration and Hardening   | Partial — lint/typecheck/test/build/audit in the loop, plus a real integration tier; no security review beyond what is written down                    |
+| 10    | Public Testnet Readiness    | Not started                                                                                                                                            |
 
-### Phase 1: Chain Foundation
+The specification's "Definition of Done" is **not** met, and no production-grade or Byzantine-fault-
+tolerant property is claimed — see [`docs/consensus-limitations.md`](docs/consensus-limitations.md).
 
-- [x] **Monorepo Structure:** Established a professional modular layout (`/chain`, `/apps`, `/packages`, `/infra`).
-- [x] **Environment Setup:** Configured Go 1.27.3 and initialized the module `github.com/nexora/chain`.
-- [x] **Base Application:** Implemented `app.go` as the core state machine.
-- [x] **Nexora Daemon:** Built the `nexorad` binary for node operation.
-- [x] **Verification:** Successfully booted the first node and verified the initialization process.
+## What was built in this session (Phase 3)
 
-### Phase 2: The Exchange Module (`x/exchange`)
+`packages/blockchain-storage/` — the only package permitted to touch the filesystem.
 
-- [x] **On-Chain Types:** Defined `Order`, `OrderBook`, and `MsgPlaceOrder` structures.
-- [x] **State Keeper:** Implemented the `Keeper` to manage the order book state in the blockchain's IAVL tree.
-- [x] **Matching Engine:** Developed a deterministic matching algorithm that handles:
-  - Limit Order matching.
-  - Price-Time Priority.
-  - Partial Fills.
-- [x] **Verification:** Ran a trading simulation verifying that:
-  - Buy and Sell orders are sorted correctly.
-  - Orders are matched automatically when prices intersect.
-  - Remainder of partially filled orders are kept in the book.
+- **`blocks.jsonl`** — append-only, one canonical JSON block per line, authoritative.
+- **`state.json`** — account snapshot written by temp-file → `fsync` → `rename`; verified against a
+  full replay on every open and rewritten from replayed truth. It is a cache, never a source of truth.
+- **Recovery on open** re-uses the Phase 2 pipeline (`validateBlock` + `applyBlock`), so a directory
+  cannot be recovered into a state the consensus rules would reject.
+- **Damage policy**: an interrupted final line is discarded and _reported_; corruption anywhere else in
+  the log, a height gap, a broken `previousHash`, a genesis/chain-id mismatch or a violated supply
+  invariant stops the node with a machine-readable `StorageErrorCode`. Nothing is repaired silently.
+- **Single writer per directory** via an exclusive-create `nexora.lock`, with an explicit
+  `takeOverLock` opt-in for a lock left behind by a killed process.
+- **Indexes** rebuilt during replay: height → block, hash → height, transaction id →
+  `{height, blockHash, index}`.
+- **Secrets are structurally absent** — blocks carry public keys and signatures only; tests grep every
+  stored byte for the signers' private keys.
 
----
+Supporting changes: `tests/integration/storage.test.ts` (11 cases against real temp directories),
+`scripts/smoke-persistence.ts`, `docs/persistence-and-recovery.md`, `npm run test:integration`
+ungated, `@nexora/blockchain-storage` added to the build order, and the `README.md` / architecture
+status updated.
 
-## 📊 Simulation Results (Phase 2)
+## Commands actually executed
 
-| User   | Action | Symbol   | Price | Amount | Result                  |
-| :----- | :----- | :------- | :---- | :----- | :---------------------- |
-| User A | Buy    | NEX/USDT | 100.0 | 10.0   | Added to Book           |
-| User B | Buy    | NEX/USDT | 90.0  | 5.0    | Added to Book           |
-| User C | Sell   | NEX/USDT | 95.0  | 12.0   | **Matched with User A** |
+Run in this repository, with the exit codes observed:
 
-**Outcome:** The system correctly matched User C with User A (the best price) and ignored User B.
+| Command                     | Result                                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `npm install`               | 0 — lockfile respected, `found 0 vulnerabilities`                     |
+| `npm run typecheck`         | 0 — no errors                                                         |
+| `npm run lint`              | 0 — no errors or warnings                                             |
+| `npm run format:check`      | 0 — "All matched files use Prettier code style!"                      |
+| `npm run build`             | 0 — five packages emit `dist/` + declaration files                    |
+| `npm test`                  | 0 — **144 unit tests passed across 8 files**                          |
+| `npm run test:integration`  | 0 — **11 integration tests passed** (real directories)                |
+| `npm run smoke`             | 0 — genesis reproduced, 2 blocks applied, 3 dishonest blocks rejected |
+| `npm run smoke:persistence` | 0 — restart, torn log, lying snapshot and contested lock all handled  |
+| `npm run audit`             | 0 — `found 0 vulnerabilities` at `--audit-level=high`                 |
+| `npm run test:network`      | **1 by design** — phase gate: "not implemented until Phase 4"         |
+| `npm run test:acceptance`   | **1 by design** — phase gate: Phases 4 and 7                          |
 
----
+Two numbers from real runs, worth keeping in mind: the block log after two committed blocks is 2148
+bytes over 3 blocks, and the recovered ledger reports `supply 1000000000 NEX | burned fees 2 |
+accounts 5`.
 
-## 📂 Generated Artifacts
+## Known issues and limitations
 
-| File                           | Purpose                              |
-| :----------------------------- | :----------------------------------- |
-| `NEXORA_L1_SPEC.md`            | High-level technical blueprint.      |
-| `NEXORA_L1_ENGINEER_PROMPT.md` | System prompt for AI lead engineers. |
-| `NEXORA_CLI_IMPLEMENTATION.md` | Operational guide for AI CLI agents. |
-| `NEXORA_PROGRESS_REPORT.md`    | Current development status.          |
+- **No consensus protocol.** A single configured dev validator produces blocks; this is not BFT, not
+  finality, not a public network. Documented in `docs/consensus-limitations.md`.
+- **Development account keys are publicly derivable** (`sha256("nexora-dev-account-v1/<label>")`), by
+  design so a local chain needs no key management. They must never hold anything of value.
+- **Addresses carry no checksum** (`nex1` + first 20 bytes of SHA-256 over the public key). A mistyped
+  address is undetectable until signing fails.
+- **`chainId` is not part of the block header**, so a foreign chain's directory is normally detected
+  while re-inspecting its transactions; a chain whose genesis allocation differs is caught by the
+  stored-genesis comparison. Header-level domain separation is a Phase 4 change.
+- **Full replay on open is O(chain length)** and there is no pruning, checkpointing or compaction.
+- **No `fsync` of the directory entry after the snapshot rename**, so a power cut can lose the
+  snapshot itself — replay rebuilds it, which is precisely why the snapshot is not trusted.
+- `docker-compose.yml`, `DATABASE_URL` and `REDIS_URL` are committed **unverified** spec artifacts; this
+  machine has no Docker, no Redis and no running Postgres, so nothing that needs them was executed.
+- The specification's §20 "Definition of Done" is not met and is not claimed.
 
----
+## Next step
 
-## 🚀 Next Steps (Roadmap)
-
-- [ ] **Phase 3: Consensus & Validator Network** (Local multi-node testnet, P2P Sync).
-- [ ] **Phase 4: API & SDK Layer** (gRPC exposure, TS SDK development).
-- [ ] **Phase 5: Frontend Integration** (Next.js Trading Terminal, Keplr Wallet).
-- [ ] **Phase 6: Interoperability & Mainnet Readiness** (IBC Protocol, Security Audit).
-
-**Status:** 🟢 On Track
+**Phase 4 — Three-Node P2P Network** (`packages/blockchain-network/`: WebSocket peers on
+127.0.0.1:4101/4102/4103, handshake, transaction/block propagation, height-based sync, and an
+integration test that starts three in-process nodes against three storage directories). The Phase 3
+store is the dependency it needed: a node now has somewhere durable to put what it receives.

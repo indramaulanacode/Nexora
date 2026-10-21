@@ -13,11 +13,12 @@ export default defineConfig({
       { find: /^@nexora\/shared-types$/, replacement: packageEntry('shared-types') },
       { find: /^@nexora\/config$/, replacement: packageEntry('config') },
       { find: /^@nexora\/blockchain-crypto$/, replacement: packageEntry('blockchain-crypto') },
-      { find: /^@nexora\/blockchain-core$/, replacement: packageEntry('blockchain-core') }
+      { find: /^@nexora\/blockchain-core$/, replacement: packageEntry('blockchain-core') },
+      { find: /^@nexora\/blockchain-storage$/, replacement: packageEntry('blockchain-storage') }
     ]
   },
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/**/*.test.ts'],
     environment: 'node',
     globals: false,
     restoreMocks: true

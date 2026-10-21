@@ -1,25 +1,26 @@
 # Nexora Core — consensus limitations (read before trusting a chain)
 
-Phase 1 implements **block validation and ledger state transitions**, plus the small consensus
-_vocabulary_ those rules need. It does **not** implement a consensus protocol. Nothing in this
-repository may be described as Byzantine fault tolerant, production-grade, or final.
+Nexora Core implements **block validation, ledger state transitions and durable development storage**,
+plus the small consensus _vocabulary_ those rules need. It does **not** implement a consensus
+protocol. Nothing in this repository may be described as Byzantine fault tolerant, production-grade,
+or final.
 
 ## What is actually implemented
 
-| Capability                                     | Status      | Where                                         |
-| ---------------------------------------------- | ----------- | --------------------------------------------- |
-| Deterministic block validation                 | Implemented | `packages/blockchain-core/src/block.ts`       |
-| Deterministic ledger state transition          | Implemented | `packages/blockchain-core/src/state.ts`       |
-| Signature-based ownership enforcement          | Implemented | `packages/blockchain-core/src/transaction.ts` |
-| Replay protection (nonce + tx id)              | Implemented | `transaction.ts`, `state.ts`                  |
-| Supply invariant enforcement                   | Implemented | `genesis.ts` (`supplyInvariantViolation`)     |
-| Producer authorization against a validator set | Implemented | `consensus.ts` (`isAuthorizedValidator`)      |
-| Consensus state _reporting_                    | Implemented | `consensus.ts` (`createConsensusState`)       |
-| Block production loop                          | Not built   | Phase 2                                       |
-| Peer-to-peer propagation                       | Not built   | Phase 4                                       |
-| Chain selection / reorganization               | Not built   | Phase 4                                       |
-| Finality                                       | Not built   | no phase promises finality                    |
-| Persistence / restart recovery                 | Not built   | Phase 3                                       |
+| Capability                                     | Status                          | Where                                         |
+| ---------------------------------------------- | ------------------------------- | --------------------------------------------- |
+| Deterministic block validation                 | Implemented                     | `packages/blockchain-core/src/block.ts`       |
+| Deterministic ledger state transition          | Implemented                     | `packages/blockchain-core/src/state.ts`       |
+| Signature-based ownership enforcement          | Implemented                     | `packages/blockchain-core/src/transaction.ts` |
+| Replay protection (nonce + tx id)              | Implemented                     | `transaction.ts`, `state.ts`                  |
+| Supply invariant enforcement                   | Implemented                     | `genesis.ts` (`supplyInvariantViolation`)     |
+| Producer authorization against a validator set | Implemented                     | `consensus.ts` (`isAuthorizedValidator`)      |
+| Consensus state _reporting_                    | Implemented                     | `consensus.ts` (`createConsensusState`)       |
+| Block production loop                          | Not built                       | Phase 2                                       |
+| Peer-to-peer propagation                       | Not built                       | Phase 4                                       |
+| Chain selection / reorganization               | Not built                       | Phase 4                                       |
+| Finality                                       | Not built                       | no phase promises finality                    |
+| Persistence / restart recovery                 | Implemented (development store) | `packages/blockchain-storage/`                |
 
 `createConsensusState` returns a plain data structure that reports
 `mode: 'single-validator-dev'` and `finality: 'none-dev'`. Those strings are the honest label, not
@@ -40,8 +41,10 @@ slashing.
    or punishes that; a reorganization rule does not exist yet.
 2. **No finality at any depth.** A block that was applied can be displaced by another block that
    also satisfies the validation rules. Consumers must not treat `height` as confirmation.
-3. **Nothing is persisted.** State lives in memory. A process restart loses the chain; there is no
-   recovery path until Phase 3.
+3. **Persistence is durability, not agreement.** Since Phase 3 a node's chain survives a restart
+   (`@nexora/blockchain-storage` replays and re-validates its block log), but a single node can still
+   rewrite its own directory and rebuild a self-consistent alternate history, and nothing compares
+   heads with anyone else. There is no fork-resolution rule until Phase 4.
 4. **No network trust model.** Peer messages are typed (`shared-types/network.ts`) but no socket
    is opened yet. When Phase 4 adds them, `validateBlock` stays the gate — a block from a connected
    peer is validated exactly like a block from a stranger.

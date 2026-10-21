@@ -7,7 +7,8 @@
       "@nexora/shared-types": ["packages/shared-types/src/index.ts"],
       "@nexora/config": ["packages/config/src/index.ts"],
       "@nexora/blockchain-crypto": ["packages/blockchain-crypto/src/index.ts"],
-      "@nexora/blockchain-core": ["packages/blockchain-core/src/index.ts"]
+      "@nexora/blockchain-core": ["packages/blockchain-core/src/index.ts"],
+      "@nexora/blockchain-storage": ["packages/blockchain-storage/src/index.ts"]
     }
   },
   "include": ["packages/*/src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"]
