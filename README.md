@@ -13,6 +13,8 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
 > `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and `NEXORA_CLI_IMPLEMENTATION.md` describe a
 > Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
 > proposals, not a status record. [`NEXORA_PROGRESS_REPORT.md`](NEXORA_PROGRESS_REPORT.md) is.
+> [`MIGRATION.md`](MIGRATION.md) tracks the staged Cosmos SDK/CometBFT migration and its acceptance
+> gates; it does not mean that the migration has completed.
 
 ## What actually works today (Phases 1–4)
 
