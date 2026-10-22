@@ -18,6 +18,7 @@ function originIsSame(request: NextApiRequest): boolean {
   const origin = request.headers.origin;
   const host = request.headers.host;
   if (typeof origin !== 'string' || typeof host !== 'string') return false;
+
   try {
     return new URL(origin).host.toLowerCase() === host.toLowerCase();
   } catch {
@@ -27,17 +28,20 @@ function originIsSame(request: NextApiRequest): boolean {
 
 function allowWrite(ip: string): boolean {
   const now = Date.now();
+
   if (attempts.size > 3000) {
     for (const [key, value] of attempts) {
       if (value.resetAt <= now) attempts.delete(key);
     }
   }
+
   const current = attempts.get(ip);
   if (!current || current.resetAt <= now) {
     attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
     return true;
   }
   if (current.count >= MAX_WRITES_PER_WINDOW) return false;
+
   current.count += 1;
   return true;
 }
@@ -49,12 +53,18 @@ function setSessionCookies(
 ): void {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   const access = accessToken
-    ? ACCESS_COOKIE + '=' + encodeURIComponent(accessToken) +
-      '; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=900' + secure
+    ? ACCESS_COOKIE +
+      '=' +
+      encodeURIComponent(accessToken) +
+      '; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=900' +
+      secure
     : ACCESS_COOKIE + '=; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=0' + secure;
   const refresh = refreshToken
-    ? REFRESH_COOKIE + '=' + encodeURIComponent(refreshToken) +
-      '; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=604800' + secure
+    ? REFRESH_COOKIE +
+      '=' +
+      encodeURIComponent(refreshToken) +
+      '; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=604800' +
+      secure
     : REFRESH_COOKIE + '=; Path=/api/auth; HttpOnly; SameSite=Strict; Max-Age=0' + secure;
   response.setHeader('Set-Cookie', [access, refresh]);
 }
@@ -65,10 +75,13 @@ function sendError(response: NextApiResponse, status: number, error: string): vo
   response.status(status).json({ error });
 }
 
-function cleanTokenResponse(body: unknown): { body: unknown; accessToken: string; refreshToken: string } | null {
+function cleanTokenResponse(
+  body: unknown
+): { body: unknown; accessToken: string; refreshToken: string } | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
   const value = body as JsonObject;
   if (typeof value.accessToken !== 'string' || typeof value.refreshToken !== 'string') return null;
+
   const { accessToken, refreshToken, ...safeBody } = value;
   return { body: safeBody, accessToken, refreshToken };
 }
@@ -81,7 +94,10 @@ export default async function authApi(
   response.setHeader('X-Content-Type-Options', 'nosniff');
 
   const action = request.query.action;
-  if (typeof action !== 'string' || !['register', 'login', 'refresh', 'logout', 'me'].includes(action)) {
+  if (
+    typeof action !== 'string' ||
+    !['register', 'login', 'refresh', 'logout', 'me'].includes(action)
+  ) {
     sendError(response, 404, 'Not found');
     return;
   }
@@ -107,6 +123,7 @@ export default async function authApi(
       sendError(response, 403, 'Request origin not allowed');
       return;
     }
+
     const ip = request.socket.remoteAddress ?? 'unknown';
     if (!allowWrite(ip)) {
       response.setHeader('Retry-After', '60');
@@ -140,7 +157,9 @@ export default async function authApi(
 
     const headers: Record<string, string | undefined> = {};
     const accessCookie = request.cookies[ACCESS_COOKIE];
-    if (action === 'me' && accessCookie) headers.authorization = 'Bearer ' + accessCookie;
+    if (action === 'me' && accessCookie) {
+      headers.authorization = 'Bearer ' + accessCookie;
+    }
 
     const handler = createAuthHttpHandlers(auth);
     const result = await handler({
@@ -150,13 +169,17 @@ export default async function authApi(
       body
     });
 
-    if ((action === 'register' || action === 'login' || action === 'refresh') &&
-        result.status >= 200 && result.status < 300) {
+    if (
+      (action === 'register' || action === 'login' || action === 'refresh') &&
+      result.status >= 200 &&
+      result.status < 300
+    ) {
       const session = cleanTokenResponse(result.body);
       if (!session) {
         sendError(response, 500, 'Internal server error');
         return;
       }
+
       setSessionCookies(response, session.accessToken, session.refreshToken);
       response.status(result.status).json(session.body);
       return;
