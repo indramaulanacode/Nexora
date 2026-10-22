@@ -13,7 +13,7 @@ rule of this project that documentation reflects implemented features, not plann
 | 4 — Three-Node P2P Network    | **Done (dev network)** | `@nexora/blockchain-network`: `nexora-p2p/0.1` over `ws://127.0.0.1`, handshake, gossip, bounded height-based sync, per-peer rate limits, three-node integration suite, `npm run dev:node` and `npm run smoke:network` |
 | 5 — Consensus and Test Coin   | Partial                | dev genesis allocation, transfers, fees; **no consensus protocol** — see `docs/consensus-limitations.md`                                                                                                               |
 | 6 — Blockchain API/Explorer   | Not started            | `blockchainStatus()` and `NexoraNode.account()` are the only prepared read models                                                                                                                                      |
-| 7 — Exchange Backend          | Not started            | nothing                                                                                                                                                                                                                |
+| 7 — Exchange Backend          | Not started            | authentication primitives now exist in `@nexora/auth`; no REST routes, persistent users, refresh sessions, or exchange backend yet                                                                                                                                                                                                                |
 | 8 — Exchange Frontend         | Not started            | nothing; no `apps/` directory yet                                                                                                                                                                                      |
 | 9 — Integration and Hardening | Partial                | lint/typecheck/test/build/audit run on every change; three executed test tiers plus three smoke scripts; no security review beyond what is written down                                                                |
 | 10 — Testnet Readiness        | Not started            | —                                                                                                                                                                                                                      |
@@ -24,6 +24,7 @@ rule of this project that documentation reflects implemented features, not plann
 packages/
   shared-types/        @nexora/shared-types        all typed structures, no logic, no dependencies
   config/              @nexora/config              environment validation, units, protocol limits, genesis config parsing
+  auth/                @nexora/auth                scrypt password hashes, HS256 access tokens, Bearer parsing (primitives only)
   blockchain-crypto/   @nexora/blockchain-crypto   canonical serialization, SHA-256, Merkle, Ed25519, addresses
   blockchain-core/     @nexora/blockchain-core     transaction/block validation, state transitions, dev parameters
   blockchain-storage/  @nexora/blockchain-storage  file-backed block log, state snapshot, recovery, indexes, locking

@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "dev": "tsc -p tsconfig.json --noEmit --watch",
-    "build": "npm run build -w @nexora/shared-types && npm run build -w @nexora/config && npm run build -w @nexora/blockchain-crypto && npm run build -w @nexora/blockchain-core && npm run build -w @nexora/blockchain-storage && npm run build -w @nexora/transaction-engine && npm run build -w @nexora/blockchain-network",
+    "build": "npm run build -w @nexora/shared-types && npm run build -w @nexora/config && npm run build -w @nexora/auth && npm run build -w @nexora/blockchain-crypto && npm run build -w @nexora/blockchain-core && npm run build -w @nexora/blockchain-storage && npm run build -w @nexora/transaction-engine && npm run build -w @nexora/blockchain-network",
     "clean": "node infrastructure/scripts/clean-dist.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

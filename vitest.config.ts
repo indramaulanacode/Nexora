@@ -12,6 +12,7 @@ export default defineConfig({
     alias: [
       { find: /^@nexora\/shared-types$/, replacement: packageEntry('shared-types') },
       { find: /^@nexora\/config$/, replacement: packageEntry('config') },
+      { find: /^@nexora\/auth$/, replacement: packageEntry('auth') },
       { find: /^@nexora\/blockchain-crypto$/, replacement: packageEntry('blockchain-crypto') },
       { find: /^@nexora\/blockchain-core$/, replacement: packageEntry('blockchain-core') },
       { find: /^@nexora\/blockchain-storage$/, replacement: packageEntry('blockchain-storage') },
