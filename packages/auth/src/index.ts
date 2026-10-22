@@ -163,7 +163,10 @@ export function verifyAccessToken(
 ): AccessTokenClaims {
   assertSecret(options.secret);
   const segments = token.split('.');
-  if (segments.length !== 3 || segments.some((segment) => segment.length === 0)) {
+  if (
+    segments.length !== 3 ||
+    segments.some((segment) => !/^[A-Za-z0-9_-]+$/.test(segment))
+  ) {
     throw new AuthError('Invalid access token');
   }
 
