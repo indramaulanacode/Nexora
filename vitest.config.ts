@@ -14,7 +14,9 @@ export default defineConfig({
       { find: /^@nexora\/config$/, replacement: packageEntry('config') },
       { find: /^@nexora\/blockchain-crypto$/, replacement: packageEntry('blockchain-crypto') },
       { find: /^@nexora\/blockchain-core$/, replacement: packageEntry('blockchain-core') },
-      { find: /^@nexora\/blockchain-storage$/, replacement: packageEntry('blockchain-storage') }
+      { find: /^@nexora\/blockchain-storage$/, replacement: packageEntry('blockchain-storage') },
+      { find: /^@nexora\/transaction-engine$/, replacement: packageEntry('transaction-engine') },
+      { find: /^@nexora\/blockchain-network$/, replacement: packageEntry('blockchain-network') }
     ]
   },
   test: {

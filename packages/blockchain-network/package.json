@@ -1,0 +1,30 @@
+{
+  "name": "@nexora/blockchain-network",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nexora Core WebSocket peer-to-peer network: handshake, propagation and height synchronization",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nexora/blockchain-core": "*",
+    "@nexora/blockchain-crypto": "*",
+    "@nexora/blockchain-storage": "*",
+    "@nexora/config": "*",
+    "@nexora/shared-types": "*",
+    "@nexora/transaction-engine": "*",
+    "ws": "^8.22.0"
+  }
+}

@@ -14,7 +14,7 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
 > Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
 > proposals, not a status record. [`NEXORA_PROGRESS_REPORT.md`](NEXORA_PROGRESS_REPORT.md) is.
 
-## What actually works today (Phases 1–3)
+## What actually works today (Phases 1–4)
 
 - **Monorepo foundation** — npm workspaces, TypeScript project references, ESM, strict compiler
   flags, ESLint with type-aware rules, Prettier, Vitest.
@@ -37,25 +37,41 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
   every stored block** through the same rules, verifies the snapshot against that replay instead of
   trusting it, repairs only a torn final line, refuses mid-log corruption, and locks the directory to
   one writer. See [`docs/persistence-and-recovery.md`](docs/persistence-and-recovery.md).
-- **144 unit tests** across 8 files and **11 integration tests** that run the store against real
-  temporary directories, plus `npm run smoke`, which runs the whole flow against the compiled
-  packages outside the test runner: two nodes reproduce the same genesis, sign and validate transfers,
-  apply two blocks, and reject three kinds of dishonest block (edited amount → `signature_invalid`,
-  substituted transaction → `block_merkle_root_mismatch`, replay → `duplicate_transaction`).
-  `npm run smoke:persistence` does the same for durability — restart, torn log, lying snapshot,
-  contested lock — reading every number back off disk.
+- **Pending pool and development block production** — `@nexora/transaction-engine` admits a
+  transaction only after validating it against real ledger state (next expected nonce per sender, fee
+  floor, balance), preserves arrival order when packing a block, and puts every produced block through
+  the same `validateAndApplyBlock` a peer's block uses. An idle tick produces nothing rather than
+  writing an empty block.
+- **Three-node WebSocket P2P network** — `@nexora/blockchain-network`: `nexora-p2p/0.1` messages over
+  `ws://127.0.0.1`, a symmetric handshake with chain-id and self-connection refusal, transaction and
+  block gossip, height-based catch-up in bounded pages, per-peer rate limiting, message-size caps, and
+  a deterministic rule for the two sockets that appear when two nodes dial each other. A node refuses
+  an invalid block **and drops the peer that sent it**. See
+  [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md). There is **no fork-choice rule**:
+  a peer at the same height with a different head is reported as `syncStalled` and never followed.
+- **216 unit tests** across 13 files, **21 integration tests** across 2 files (storage against real
+  temporary directories; the network suite against three in-process nodes on real sockets), and
+  `npm run smoke`, which runs the whole flow against the compiled packages outside the test runner: two
+  nodes reproduce the same genesis, sign and validate transfers, apply two blocks, and reject three
+  kinds of dishonest block (edited amount → `signature_invalid`, substituted transaction →
+  `block_merkle_root_mismatch`, replay → `duplicate_transaction`). `npm run smoke:persistence` does the
+  same for durability — restart, torn log, lying snapshot, contested lock — reading every number back
+  off disk. `npm run smoke:network` starts three nodes on the documented ports 4101/4102/4103 with
+  three separate data directories, then forms the mesh, relays a transaction, shares one head, and
+  restarts a node that had fallen three blocks behind.
 
-Not built yet: P2P networking, a block-production loop, consensus beyond a documented single-validator
-simulation, the REST API, the explorer, and every part of the exchange. See
-[`docs/architecture.md`](docs/architecture.md) for the phase-by-phase status.
+Not built yet: consensus beyond a documented single-validator simulation, the REST API, the explorer,
+and every part of the exchange. See [`docs/architecture.md`](docs/architecture.md) for the phase-by-phase
+status.
 
 ## Requirements
 
 - Node.js `>= 22` (developed and verified on 22.17.1), npm `>= 10` (11.6.2).
 - No Docker, database or Redis is needed for anything in this repository today. Phase 3's storage is
-  a plain file store, verified by writing and re-reading real directories under the OS temp root.
-  `docker-compose.yml` is a **committed but unverified** spec artifact — it was never executed,
-  because this machine has no Docker.
+  a plain file store, verified by writing and re-reading real directories under the OS temp root, and
+  Phase 4's network is verified with real `ws` sockets on `127.0.0.1` — no external service, no daemon,
+  no inbound firewall rule. `docker-compose.yml` is a **committed but unverified** spec artifact — it
+  was never executed, because this machine has no Docker.
 
 ## Setup
 
@@ -66,27 +82,35 @@ cp .env.example .env   # optional: everything has safe development defaults
 
 ## Commands
 
-| Command                     | What it does                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run dev`               | TypeScript in watch mode (type errors only; no node runs until Phase 4/5/6 exist)       |
-| `npm run build`             | Compile every package to `dist/` + declaration files, in dependency order               |
-| `npm run typecheck`         | `tsc --noEmit` over packages, tests, scripts and config                                 |
-| `npm run lint`              | ESLint (type-aware) across the repo                                                     |
-| `npm run lint:fix`          | ESLint with `--fix`                                                                     |
-| `npm run format`            | Prettier `--write`                                                                      |
-| `npm run format:check`      | Prettier check only                                                                     |
-| `npm test`                  | Vitest unit suite (no network, no database)                                             |
-| `npm run test:watch`        | Vitest watch mode                                                                       |
-| `npm run test:integration`  | Storage suite against real temporary directories (writes, closes, reopens)              |
-| `npm run smoke`             | Build, then run `scripts/smoke.ts` end to end against the compiled output               |
-| `npm run smoke:persistence` | Build, then restart-and-recover a real store in a scratch directory, and clean it up    |
-| `npm run audit`             | `npm audit --audit-level=high`                                                          |
-| `npm run test:network`      | **Fails on purpose** — not implemented until Phase 4                                    |
-| `npm run test:acceptance`   | **Fails on purpose** — not implemented until Phases 4 and 7                             |
-| `npm run reset:dev-data`    | Move `NEXORA_DATA_DIR` node directories aside; requires `--yes`, never deletes silently |
+| Command                     | What it does                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run dev`               | TypeScript in watch mode (type errors only)                                                 |
+| `npm run dev:node`          | Build, then start one real P2P node from `NEXORA_*` environment variables (Ctrl-C stops it) |
+| `npm run build`             | Compile every package to `dist/` + declaration files, in dependency order                   |
+| `npm run typecheck`         | `tsc --noEmit` over packages, tests, scripts and config                                     |
+| `npm run lint`              | ESLint (type-aware) across the repo                                                         |
+| `npm run lint:fix`          | ESLint with `--fix`                                                                         |
+| `npm run format`            | Prettier `--write`                                                                          |
+| `npm run format:check`      | Prettier check only                                                                         |
+| `npm test`                  | Vitest unit suite (no network, no database)                                                 |
+| `npm run test:watch`        | Vitest watch mode                                                                           |
+| `npm run test:integration`  | Storage + network suites against real temporary directories and real sockets                |
+| `npm run test:network`      | The P2P suite: protocol, peer table, sync decisions, and three nodes on real ports          |
+| `npm run smoke`             | Build, then run `scripts/smoke.ts` end to end against the compiled output                   |
+| `npm run smoke:persistence` | Build, then restart-and-recover a real store in a scratch directory, and clean it up        |
+| `npm run smoke:network`     | Build, then run three nodes on 127.0.0.1:4101-4103 and clean their scratch directories      |
+| `npm run audit`             | `npm audit --audit-level=high`                                                              |
+| `npm run test:acceptance`   | **Fails on purpose** — not implemented until Phases 6, 7 and 9                              |
+| `npm run reset:dev-data`    | Move `NEXORA_DATA_DIR` node directories aside; requires `--yes`, never deletes silently     |
 
-The two remaining gated test commands exist so that no one can report a green "network" or
-"acceptance" run for suites that were never written.
+The remaining gated test command exists so that no one can report a green "acceptance" run for a suite
+that was never written. Starting three nodes by hand:
+
+```bash
+NEXORA_NODE_ID=1 NEXORA_P2P_PORT=4101 NEXORA_P2P_PEERS=ws://127.0.0.1:4102,ws://127.0.0.1:4103 npm run dev:node
+NEXORA_NODE_ID=2 NEXORA_P2P_PORT=4102 NEXORA_P2P_PEERS=ws://127.0.0.1:4101,ws://127.0.0.1:4103 npm run dev:node
+NEXORA_NODE_ID=3 NEXORA_P2P_PORT=4103 NEXORA_P2P_PEERS=ws://127.0.0.1:4101,ws://127.0.0.1:4102 npm run dev:node
+```
 
 ### Commands the specification asks for that this repository does not have yet
 
@@ -95,14 +119,14 @@ rather than deletes). These are deliberately **absent**, because there is nothin
 
 | Command (when it lands)   | Needs                                              | Phase |
 | ------------------------- | -------------------------------------------------- | ----- |
-| `npm run dev:node`        | a node process with a P2P server and a block loop  | 4 / 5 |
 | `npm run start:api`       | the versioned REST API                             | 6     |
 | `npm run start:explorer`  | the explorer app                                   | 6     |
 | `npm run start:dashboard` | the Next.js exchange dashboard                     | 8     |
 | `npm run migrate`         | a database — the current store needs no migrations | later |
 
 A stub script that printed "starting node" while starting nothing would be a false claim, so the gap is
-documented instead.
+documented instead. `dev:node` is no longer in this list: it starts a real node, which is why `smoke`
+and `test:network` can claim three of them talked.
 
 ## Layout
 
@@ -113,15 +137,17 @@ packages/
   blockchain-crypto/     canonical serialization, SHA-256, Merkle, Ed25519, addresses
   blockchain-core/       transaction/block validation, state transitions, chain parameters
   blockchain-storage/    append-only block log, state snapshot, recovery, indexes, write lock
+  transaction-engine/    pending pool, block production loop (pure in, no sockets)
+  blockchain-network/    ws transport, peer table, sync decisions, NexoraNode
 tests/unit/              Vitest unit tests (aliased to package sources)
-tests/integration/       Vitest integration tests against real temporary directories
-scripts/                 smoke.ts, smoke-persistence.ts (built packages, no test runner)
-docs/                    architecture, hashing rules, persistence, consensus limitations
+tests/integration/       Vitest integration tests: real directories, real sockets
+scripts/                 smoke.ts, smoke-persistence.ts, smoke-network.ts, run-node.ts
+docs/                    architecture, hashing, persistence, P2P, consensus limitations
 infrastructure/scripts/  phase gate, build clean, dev-data reset helpers
 ```
 
-Later-phase packages (`blockchain-network`, `transaction-engine`, `wallet-sdk`, `exchange-engine`) and
-`apps/` are **not** scaffolded as empty stubs; they are created when a phase actually needs them.
+Later-phase packages (`wallet-sdk`, `exchange-engine`) and `apps/` are **not** scaffolded as empty
+stubs; they are created when a phase actually needs them.
 
 ## Environment variables
 
@@ -129,6 +155,8 @@ All of them are optional for development and validated by `@nexora/config`; see
 [`.env.example`](.env.example) for the annotated list. Notable ones:
 
 - `NEXORA_CHAIN_ID` (`nexora-dev-1`), `NEXORA_NETWORK_ID`, `NEXORA_NODE_ID` — chain and node identity.
+- `NEXORA_P2P_BIND_HOST` (`127.0.0.1`), `NEXORA_P2P_PORT` (`4101`) and `NEXORA_P2P_PEERS` — the
+  development network's listen address and the peers to dial. Loopback only; there is no `wss://` yet.
 - `NEXORA_DATA_DIR` (`.nexora-data`) — root for one `node-<id>/` subdirectory per node.
 - `NEXORA_TOKEN_TICKER` (`NEX`, test asset) and `NEXORA_TOKEN_DECIMALS` (8).
 - `NEXORA_FEE_MODE` (`burn` | `validator`), `NEXORA_VALIDATOR_ADDRESS`.
@@ -146,7 +174,14 @@ All of them are optional for development and validated by `@nexora/config`; see
   labels on purpose** so a local chain needs no key management — they must never hold anything of
   value, and real wallets will sign outside the node process (Phase 2's `wallet-sdk`).
 - Sender ownership is proven by signature + derived address, never by the address a caller typed.
-- Every inbound block is fully re-validated; peer identity grants no trust.
+- Every inbound block is fully re-validated; peer identity grants no trust. An invalid block from a
+  connected peer is rejected and the sender disconnected.
+- **On the wire**: messages are size-capped at the socket and again in the codec, each peer is limited
+  to 200 messages per second before being dropped, the peer table is capped at 24 connections, and a
+  peer's `nodeId` is treated as an unproven claim (there is no node key, so no authentication — and no
+  claim of it). `NEXORA_P2P_PEERS` is parsed and validated as a list of `ws://`/`wss://` URLs; nothing
+  on the wire can add a peer address this node will dial beyond that shape check. Private keys, seed
+  phrases and secrets never enter a network message, a log line or the block log.
 - **On disk**: the block log is authoritative and the account snapshot is verified against a full
   replay before it is used, so a tampered `state.json` cannot change the ledger. One writer per data
   directory is enforced with a lock file, and a damaged log stops the node instead of silently
@@ -162,5 +197,7 @@ All of them are optional for development and validated by `@nexora/config`; see
 2. [`docs/hashing-and-serialization.md`](docs/hashing-and-serialization.md) — exactly what gets hashed.
 3. [`docs/persistence-and-recovery.md`](docs/persistence-and-recovery.md) — what gets stored and how a
    damaged directory is recovered.
-4. [`docs/consensus-limitations.md`](docs/consensus-limitations.md) — what this chain is _not_.
-5. `packages/blockchain-core/src/` — the rules themselves.
+4. [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md) — the wire protocol, peer table
+   and what synchronization does and refuses to do.
+5. [`docs/consensus-limitations.md`](docs/consensus-limitations.md) — what this chain is _not_.
+6. `packages/blockchain-core/src/` — the rules themselves.

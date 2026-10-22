@@ -1,0 +1,22 @@
+Karena Nexora sekarang dirancang menggunakan Cosmos SDK dan CometBFT, blockchain ini tidak menggunakan sistem Mining (Proof-of-Work) seperti Bitcoin, melainkan menggunakan sistem Staking (Proof-of-Stake).
+Berikut adalah penjelasan mendalam mengenai perbedaannya untuk proyek Nexora:
+1. Tidak Ada "Miner", Tapi Ada "Validator"
+Dalam blockchain L1 berbasis Cosmos, peran "Miner" digantikan oleh Validator.
+- Miner (Proof-of-Work): Menggunakan perangkat keras komputer yang sangat kuat (GPU/ASIC) dan listrik besar untuk memecahkan teka-teki matematika (hashing) guna memvalidasi blok.
+- Validator (Proof-of-Stake): Tidak membutuhkan alat tambang. Mereka "mengunci" (stake) sejumlah token NEX sebagai jaminan. Semakin banyak token yang mereka stake, semakin besar peluang mereka dipilih oleh sistem untuk membuat blok berikutnya.
+2. Mengapa Menggunakan Validator, Bukan Miner?
+Untuk aplikasi Exchange seperti Nexora, sistem Validator jauh lebih unggul karena:
+- Kecepatan (Finalitas Instan): Mining membutuhkan waktu untuk konfirmasi. Validator dalam CometBFT memberikan instant finality—sekali blok ditulis, transaksi langsung selesai dan tidak bisa dibatalkan.
+- Hemat Energi: Tidak membutuhkan ribuan komputer yang panas dan boros listrik.
+- Skalabilitas: Transaksi bisa diproses jauh lebih cepat, yang sangat krusial untuk trading di exchange.
+3. Bagaimana Validator Mendapatkan Keuntungan?
+Sama seperti miner yang mendapatkan reward, Validator di Nexora juga mendapatkan penghasilan melalui:
+1. Block Rewards: Imbalan token NEX baru yang diciptakan sistem setiap kali validator berhasil membuat blok.
+2. Transaction Fees: Semua biaya transaksi (gas fee) yang dibayar pengguna saat trading atau transfer akan diberikan kepada validator.
+4. Bisakah User Biasa Ikut Serta? (Delegasi)
+Ya. Jika user tidak punya komputer server untuk menjadi Validator, mereka bisa melakukan Delegasi.
+- User menitipkan token NEX mereka kepada Validator yang terpercaya.
+- Validator tersebut mengamankan network.
+- Hasil reward-nya dibagi antara Validator dan User yang melakukan delegasi.
+Ringkasan untuk Anda:
+Jika Anda ingin mempromosikan Nexora, jangan gunakan kata "Mining", tetapi gunakan kata "Staking" atau "Validating". Ini akan membuat proyek Anda terlihat jauh lebih modern dan profesional di mata investor atau pengembang blockchain.

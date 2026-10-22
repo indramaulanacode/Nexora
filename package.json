@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "dev": "tsc -p tsconfig.json --noEmit --watch",
-    "build": "npm run build -w @nexora/shared-types && npm run build -w @nexora/config && npm run build -w @nexora/blockchain-crypto && npm run build -w @nexora/blockchain-core && npm run build -w @nexora/blockchain-storage",
+    "build": "npm run build -w @nexora/shared-types && npm run build -w @nexora/config && npm run build -w @nexora/blockchain-crypto && npm run build -w @nexora/blockchain-core && npm run build -w @nexora/blockchain-storage && npm run build -w @nexora/transaction-engine && npm run build -w @nexora/blockchain-network",
     "clean": "node infrastructure/scripts/clean-dist.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -26,10 +26,12 @@
     "test:watch": "vitest",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:network": "node infrastructure/scripts/phase-gate.mjs \"test:network\" \"Phase 4 (three-node P2P network)\"",
-    "test:acceptance": "node infrastructure/scripts/phase-gate.mjs \"test:acceptance\" \"Phase 4 (three-node acceptance) and Phase 7 (exchange acceptance)\"",
+    "test:network": "vitest run tests/unit/network-protocol.test.ts tests/unit/network-peers.test.ts tests/unit/network-sync.test.ts tests/integration/network.test.ts",
+    "test:acceptance": "node infrastructure/scripts/phase-gate.mjs \"test:acceptance\" \"Phase 6 (blockchain API), Phase 7 (exchange backend) and Phase 9 (integration hardening)\"",
+    "dev:node": "npm run build && tsx scripts/run-node.ts",
     "smoke": "npm run build && tsx scripts/smoke.ts",
     "smoke:persistence": "npm run build && tsx scripts/smoke-persistence.ts",
+    "smoke:network": "npm run build && tsx scripts/smoke-network.ts",
     "reset:dev-data": "node infrastructure/scripts/reset-dev-data.mjs"
   },
   "devDependencies": {
@@ -43,6 +45,8 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "@types/ws": "^8.18.2",
+    "ws": "^8.22.0",
     "zod": "^4.6.7"
   }
 }

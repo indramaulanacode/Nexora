@@ -5,18 +5,18 @@ rule of this project that documentation reflects implemented features, not plann
 
 ## Status at a glance
 
-| Spec phase                    | State                | What exists here                                                                                                                                                                                  |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 — Project Foundation        | **Done**             | npm workspaces, TypeScript project references, ESLint, Prettier, Vitest, env validation, `.env.example`, README, docs                                                                             |
-| 2 — Blockchain Core           | **Mostly done**      | data structures, deterministic hashing, Ed25519 verification, transaction validation, block validation, state transitions, 144 unit tests. Missing: the mempool service and block-production loop |
-| 3 — Persistent Storage        | **Done (dev store)** | `@nexora/blockchain-storage`: append-only block log + atomic state snapshot per node directory, replay-verified recovery, single-writer lock, 11 integration tests against real directories       |
-| 4 — Three-Node P2P Network    | Not started          | only `NetworkMessage` types and P2P limits exist                                                                                                                                                  |
-| 5 — Consensus and Test Coin   | Partial              | dev genesis allocation, transfers, fees; **no consensus protocol** — see `docs/consensus-limitations.md`                                                                                          |
-| 6 — Blockchain API/Explorer   | Not started          | `blockchainStatus()` is the only prepared read model                                                                                                                                              |
-| 7 — Exchange Backend          | Not started          | nothing                                                                                                                                                                                           |
-| 8 — Exchange Frontend         | Not started          | nothing; no `apps/` directory yet                                                                                                                                                                 |
-| 9 — Integration and Hardening | Partial              | lint/typecheck/test/build/audit run on every change; no security review beyond Phase 1 scope                                                                                                      |
-| 10 — Testnet Readiness        | Not started          | —                                                                                                                                                                                                 |
+| Spec phase                    | State                  | What exists here                                                                                                                                                                                                       |
+| ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Project Foundation        | **Done**               | npm workspaces, TypeScript project references, ESLint, Prettier, Vitest, env validation, `.env.example`, README, docs                                                                                                  |
+| 2 — Blockchain Core           | **Done**               | data structures, deterministic hashing, Ed25519 verification, transaction validation, block validation, state transitions, pending pool, block production, 216 unit tests                                              |
+| 3 — Persistent Storage        | **Done (dev store)**   | `@nexora/blockchain-storage`: append-only block log + atomic state snapshot per node directory, replay-verified recovery, single-writer lock, 11 integration tests against real directories                            |
+| 4 — Three-Node P2P Network    | **Done (dev network)** | `@nexora/blockchain-network`: `nexora-p2p/0.1` over `ws://127.0.0.1`, handshake, gossip, bounded height-based sync, per-peer rate limits, three-node integration suite, `npm run dev:node` and `npm run smoke:network` |
+| 5 — Consensus and Test Coin   | Partial                | dev genesis allocation, transfers, fees; **no consensus protocol** — see `docs/consensus-limitations.md`                                                                                                               |
+| 6 — Blockchain API/Explorer   | Not started            | `blockchainStatus()` and `NexoraNode.account()` are the only prepared read models                                                                                                                                      |
+| 7 — Exchange Backend          | Not started            | nothing                                                                                                                                                                                                                |
+| 8 — Exchange Frontend         | Not started            | nothing; no `apps/` directory yet                                                                                                                                                                                      |
+| 9 — Integration and Hardening | Partial                | lint/typecheck/test/build/audit run on every change; three executed test tiers plus three smoke scripts; no security review beyond what is written down                                                                |
+| 10 — Testnet Readiness        | Not started            | —                                                                                                                                                                                                                      |
 
 ## Implemented packages
 
@@ -27,6 +27,8 @@ packages/
   blockchain-crypto/   @nexora/blockchain-crypto   canonical serialization, SHA-256, Merkle, Ed25519, addresses
   blockchain-core/     @nexora/blockchain-core     transaction/block validation, state transitions, dev parameters
   blockchain-storage/  @nexora/blockchain-storage  file-backed block log, state snapshot, recovery, indexes, locking
+  transaction-engine/  @nexora/transaction-engine  pending pool, block production (still no I/O)
+  blockchain-network/  @nexora/blockchain-network  ws transport, peer table, sync decisions, NexoraNode
 ```
 
 ### Dependency direction (enforced by the build order, never circular)
@@ -37,6 +39,8 @@ config        →  shared-types
 blockchain-crypto → shared-types, config
 blockchain-core   → shared-types, config, blockchain-crypto
 blockchain-storage → shared-types, config, blockchain-crypto, blockchain-core
+transaction-engine → shared-types, config, blockchain-crypto, blockchain-core, blockchain-storage
+blockchain-network → everything above, plus `ws`
 ```
 
 `@nexora/config` deliberately depends only on `shared-types`, so limits such as `GENESIS_HEIGHT` and
@@ -70,6 +74,17 @@ blockchain-storage → shared-types, config, blockchain-crypto, blockchain-core
   [`docs/persistence-and-recovery.md`](docs/persistence-and-recovery.md). It contains **no consensus
   rule**: it refuses honest-but-wrong writes, and a peer-supplied block still goes through
   `validateAndApplyBlock` first.
+- **`@nexora/transaction-engine`** — what waits to be committed, and how a block gets made.
+  `TransactionPool` admits a transaction only after `validateTransaction` against real ledger state,
+  keeps one next-expected nonce per sender, preserves arrival order (`selectForBlock`) and is
+  explicitly **not** the replay authority — `includedTransactionIds` in the state is. `produceBlock`
+  packs the pool, seals the header and then runs the result through the same validation-and-apply path
+  a peer's block uses. Still no sockets, no timers, no filesystem: the node owns those.
+- **`@nexora/blockchain-network`** — the only package that opens a socket. `NexoraNode` owns a store, a
+  pool, a `PeerRegistry` and a transport, and drives one serialized handler queue so a peer cannot
+  interleave itself between a status update and the request it triggered. `sync.ts` holds the decisions
+  as pure functions (`planPeerSync`, `decideIngestion`, `planBlockResponse`). It adds **no** validation
+  rule and **no** trust: see [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md).
 
 ## The validation pipeline
 
@@ -97,10 +112,14 @@ API layer can map them to responses without parsing messages.
 
 ## Testing strategy
 
-- `tests/unit/` — Vitest, aliased to package **sources** so no build step is needed. This is `npm test`.
-- `tests/integration/` — `npm run test:integration`. Storage tests run against real temporary
-  directories under the OS temp root: no filesystem call is mocked, every case writes bytes, closes
-  the store and opens it again.
+- `tests/unit/` — Vitest, aliased to package **sources** so no build step is needed. This is `npm test`
+  (216 tests / 13 files, including the protocol, peer-table and sync-decision suites).
+- `tests/integration/` — `npm run test:integration` (21 tests / 2 files). Storage tests run against
+  real temporary directories under the OS temp root: no filesystem call is mocked, every case writes
+  bytes, closes the store and opens it again. Network tests start **three real in-process nodes** on
+  real `ws` ports and a raw `ws` peer that misbehaves on purpose.
+- `npm run test:network` — the same network suite, addressable on its own (60 tests across the four
+  network files). It was a phase gate until Phase 4 replaced it.
 - `npm run smoke` — builds first, then runs `scripts/smoke.ts` against the compiled `dist` output:
   two nodes reproduce genesis, sign and validate transfers, apply two blocks, and reject a block whose
   transaction was edited in place (`signature_invalid`), a block whose transaction was substituted
@@ -110,17 +129,22 @@ API layer can map them to responses without parsing messages.
   scratch directory: commits blocks, restarts the process, then damages the data the way a crash does
   (torn final line, inflated snapshot, lock held by a dead pid) and reports what recovery actually
   removed, refused and healed. The directory is deleted afterwards.
-- `npm run test:network` / `test:acceptance` — these exist and **fail loudly** with "not implemented
-  until Phase N" (`infrastructure/scripts/phase-gate.mjs`) instead of passing vacuously. A green run
-  of a suite that does not exist would be a false claim.
+- `npm run smoke:network` — builds first, then starts three nodes on the documented development ports
+  `127.0.0.1:4101/4102/4103`, each with its own data directory, forms the mesh, relays a signed
+  transfer, produces and propagates blocks, stops one node, lets the chain outrun it by three blocks,
+  restarts it from its own directory and waits for it to catch up from its peers. Prints what each node
+  actually counted; deletes only the scratch directories it made.
+- `npm run dev:node` — starts one real node from validated environment variables. Three of them are how
+  the smoke claim above was checked outside the test runner.
+- `npm run test:acceptance` — exists and **fails loudly** with "not implemented until Phase N"
+  (`infrastructure/scripts/phase-gate.mjs`) instead of passing vacuously. A green run of a suite that
+  does not exist would be a false claim.
 
 ## Planned layout (not created yet)
 
 Empty stubs are deliberately not committed. These directories appear when a phase actually needs them:
 
 ```
-packages/blockchain-network/   Phase 4   WebSocket peers, broadcast, sync
-packages/transaction-engine/   Phase 4/5 mempool, block production loop
 packages/wallet-sdk/           Phase 2/6 wallet key handling outside the node process
 packages/exchange-engine/      Phase 7   auth, order book, matching, ledger
 apps/api/                      Phase 6   versioned REST API

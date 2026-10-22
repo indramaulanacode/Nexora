@@ -8,7 +8,9 @@
       "@nexora/config": ["packages/config/src/index.ts"],
       "@nexora/blockchain-crypto": ["packages/blockchain-crypto/src/index.ts"],
       "@nexora/blockchain-core": ["packages/blockchain-core/src/index.ts"],
-      "@nexora/blockchain-storage": ["packages/blockchain-storage/src/index.ts"]
+      "@nexora/blockchain-storage": ["packages/blockchain-storage/src/index.ts"],
+      "@nexora/transaction-engine": ["packages/transaction-engine/src/index.ts"],
+      "@nexora/blockchain-network": ["packages/blockchain-network/src/index.ts"]
     }
   },
   "include": ["packages/*/src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"]

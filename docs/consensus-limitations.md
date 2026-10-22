@@ -1,9 +1,9 @@
 # Nexora Core — consensus limitations (read before trusting a chain)
 
-Nexora Core implements **block validation, ledger state transitions and durable development storage**,
-plus the small consensus _vocabulary_ those rules need. It does **not** implement a consensus
-protocol. Nothing in this repository may be described as Byzantine fault tolerant, production-grade,
-or final.
+Nexora Core implements **block validation, ledger state transitions, durable development storage and a
+three-node development network**, plus the small consensus _vocabulary_ those rules need. It does
+**not** implement a consensus protocol. Nothing in this repository may be described as Byzantine fault
+tolerant, production-grade, or final.
 
 ## What is actually implemented
 
@@ -16,9 +16,9 @@ or final.
 | Supply invariant enforcement                   | Implemented                     | `genesis.ts` (`supplyInvariantViolation`)     |
 | Producer authorization against a validator set | Implemented                     | `consensus.ts` (`isAuthorizedValidator`)      |
 | Consensus state _reporting_                    | Implemented                     | `consensus.ts` (`createConsensusState`)       |
-| Block production loop                          | Not built                       | Phase 2                                       |
-| Peer-to-peer propagation                       | Not built                       | Phase 4                                       |
-| Chain selection / reorganization               | Not built                       | Phase 4                                       |
+| Block production loop                          | Implemented (dev loop)          | `transaction-engine/src/producer.ts`          |
+| Peer-to-peer propagation                       | Implemented (dev network)       | `blockchain-network/`                         |
+| Chain selection / reorganization               | **Not built**                   | divergence is reported as `syncStalled`       |
 | Finality                                       | Not built                       | no phase promises finality                    |
 | Persistence / restart recovery                 | Implemented (development store) | `packages/blockchain-storage/`                |
 
@@ -34,6 +34,12 @@ validator set (`block_validator_unauthorized`). That is the whole rule. There is
 rounds, no checkpoints, no proof of work (the header `nonce` must be `0`), no staking and no
 slashing.
 
+Producing therefore requires **no key material at all**: a node started with
+`NEXORA_VALIDATOR_ADDRESS` set to the authorized address will emit blocks, because authorization is a
+string comparison against the configured set. That is a development convenience, not an
+authentication mechanism, and it is why `npm run dev:node` refuses to produce when the address is not
+in the set (`node.start()` throws rather than silently running as an observer).
+
 ## Failure modes that are therefore still open
 
 1. **A compromised validator can halt or rewrite the chain.** With a single authorized producer,
@@ -41,13 +47,20 @@ slashing.
    or punishes that; a reorganization rule does not exist yet.
 2. **No finality at any depth.** A block that was applied can be displaced by another block that
    also satisfies the validation rules. Consumers must not treat `height` as confirmation.
-3. **Persistence is durability, not agreement.** Since Phase 3 a node's chain survives a restart
-   (`@nexora/blockchain-storage` replays and re-validates its block log), but a single node can still
-   rewrite its own directory and rebuild a self-consistent alternate history, and nothing compares
-   heads with anyone else. There is no fork-resolution rule until Phase 4.
-4. **No network trust model.** Peer messages are typed (`shared-types/network.ts`) but no socket
-   is opened yet. When Phase 4 adds them, `validateBlock` stays the gate — a block from a connected
-   peer is validated exactly like a block from a stranger.
+3. **Persistence and networking are not agreement.** A node's chain survives a restart
+   (`@nexora/blockchain-storage` replays and re-validates its block log) and catches up when it rejoins
+   (`blockchain-network` requests the missing heights from its peers), but a single node can still
+   rewrite its own directory and rebuild a self-consistent alternate history. Since Phase 4 nodes
+   _compare_ heads, they do not _choose_ between them: same height with a different hash is written to
+   `status().syncStalled` with both hashes and nothing is applied. There is no fork-choice rule and no
+   reorganization, deliberately — see `packages/blockchain-network/src/sync.ts`.
+4. **The network trusts nothing it receives, and authenticates nothing it is told.** Every block from
+   a peer goes through full validation and every transaction through pool validation against real
+   ledger state; an invalid block gets the sender disconnected. But a peer's `nodeId` is a self-declared
+   string (`NodeIdentity.nodePublicKey` is `null`, the handshake is unsigned), so naming yourself
+   `node-1` is possible today and duplicate-connection resolution relies on that claim being honest.
+   Traffic is `ws://` on loopback with no TLS, no peer allowlist and no eclipse resistance; see
+   `docs/p2p-networking-and-sync.md`.
 5. **Dev genesis keys are public.** `createDevChainParams` funds accounts derived as
    `sha256("nexora-dev-account-v1/<label>")`. Those seeds are derivable by anyone reading this
    repository, by design, so that a local chain needs no key management. **They must never be used

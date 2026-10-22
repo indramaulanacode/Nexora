@@ -1,10 +1,6 @@
-import {
-  ED25519_SIGNATURE_BYTES,
-  isHex,
-  isHexDigest,
-  isValidAddress
-} from '@nexora/blockchain-crypto';
-import type { Account, Block, BlockHeader, FeeMode, Transaction } from '@nexora/shared-types';
+import { JsonCodecError, decodeBlockJson, encodeBlockJson } from '@nexora/blockchain-core';
+import { isHexDigest, isValidAddress } from '@nexora/blockchain-crypto';
+import type { Account, Block, FeeMode } from '@nexora/shared-types';
 import { StorageError } from './errors.js';
 
 /**
@@ -14,37 +10,16 @@ import { StorageError } from './errors.js';
 export const STORAGE_FORMAT_VERSION = 1;
 
 /**
- * Disk shapes. `bigint` is written as a **decimal string**: JSON numbers would go
- * through a double and silently lose precision on token amounts.
+ * Block and transaction encoding is shared with the wire protocol
+ * (`@nexora/blockchain-core/json-codec`): what a peer sends and what the block log
+ * stores are the same bytes, so neither side can quietly disagree about a token amount.
+ * `bigint` values are decimal strings; JSON numbers would go through a double.
  */
-interface StoredTransaction {
-  readonly id: string;
-  readonly version: number;
-  readonly chainId: string;
-  readonly from: string;
-  readonly to: string;
-  readonly amount: string;
-  readonly fee: string;
-  readonly nonce: string;
-  readonly data: string;
-  readonly publicKey: string;
-  readonly signature: string;
-}
-
-interface StoredHeader {
-  readonly version: number;
-  readonly height: number;
-  readonly timestamp: number;
-  readonly nonce: number;
-  readonly previousHash: string;
-  readonly merkleRoot: string;
-  readonly validator: string;
-}
-
-interface StoredBlock {
-  readonly hash: string;
-  readonly header: StoredHeader;
-  readonly transactions: readonly StoredTransaction[];
+function asCorrupt(error: unknown): StorageError {
+  return new StorageError(
+    'corrupt_record',
+    error instanceof JsonCodecError ? error.message : String(error)
+  );
 }
 
 interface StoredAccount {
@@ -96,18 +71,6 @@ function asDigest(record: Record<string, unknown>, field: string, what: string):
   return value;
 }
 
-/** Fixed-width hex that is not a SHA-256 digest — an Ed25519 signature is 64 bytes. */
-function asSignature(record: Record<string, unknown>, field: string, what: string): string {
-  const value = asString(record, field, what);
-  if (value.length !== ED25519_SIGNATURE_BYTES * 2 || !isHex(value)) {
-    throw new StorageError(
-      'corrupt_record',
-      `${what}.${field} must be ${ED25519_SIGNATURE_BYTES} bytes of lowercase hex`
-    );
-  }
-  return value;
-}
-
 function asAddress(record: Record<string, unknown>, field: string, what: string): string {
   const value = asString(record, field, what);
   if (!isValidAddress(value)) {
@@ -126,69 +89,15 @@ function asBaseUnits(record: Record<string, unknown>, field: string, what: strin
 }
 
 export function encodeBlock(block: Block): string {
-  const stored: StoredBlock = {
-    hash: block.hash,
-    header: {
-      version: block.header.version,
-      height: block.header.height,
-      timestamp: block.header.timestamp,
-      nonce: block.header.nonce,
-      previousHash: block.header.previousHash,
-      merkleRoot: block.header.merkleRoot,
-      validator: block.header.validator
-    },
-    transactions: block.transactions.map((transaction) => ({
-      id: transaction.id,
-      version: transaction.version,
-      chainId: transaction.chainId,
-      from: transaction.from,
-      to: transaction.to,
-      amount: transaction.amount.toString(),
-      fee: transaction.fee.toString(),
-      nonce: transaction.nonce.toString(),
-      data: transaction.data,
-      publicKey: transaction.publicKey,
-      signature: transaction.signature
-    }))
-  };
-  return JSON.stringify(stored);
+  return JSON.stringify(encodeBlockJson(block));
 }
 
 export function decodeBlock(raw: unknown): Block {
-  const record = asRecord(raw, 'block record');
-  const hash = asDigest(record, 'hash', 'block');
-  const headerRecord = asRecord(record['header'], 'block.header');
-  const header: BlockHeader = {
-    version: asInteger(headerRecord, 'version', 'block.header'),
-    height: asInteger(headerRecord, 'height', 'block.header'),
-    timestamp: asInteger(headerRecord, 'timestamp', 'block.header'),
-    nonce: asInteger(headerRecord, 'nonce', 'block.header'),
-    previousHash: asDigest(headerRecord, 'previousHash', 'block.header'),
-    merkleRoot: asDigest(headerRecord, 'merkleRoot', 'block.header'),
-    validator: asAddress(headerRecord, 'validator', 'block.header')
-  };
-  const transactionsValue = record['transactions'];
-  if (!Array.isArray(transactionsValue)) {
-    throw new StorageError('corrupt_record', 'block.transactions must be an array');
+  try {
+    return decodeBlockJson(raw);
+  } catch (error) {
+    throw asCorrupt(error);
   }
-  const transactions: Transaction[] = transactionsValue.map((entry, index) => {
-    const what = `transaction ${index}`;
-    const item = asRecord(entry, what);
-    return {
-      id: asDigest(item, 'id', what),
-      version: asInteger(item, 'version', what),
-      chainId: asString(item, 'chainId', what),
-      from: asAddress(item, 'from', what),
-      to: asAddress(item, 'to', what),
-      amount: asBaseUnits(item, 'amount', what),
-      fee: asBaseUnits(item, 'fee', what),
-      nonce: asBaseUnits(item, 'nonce', what),
-      data: asString(item, 'data', what),
-      publicKey: asDigest(item, 'publicKey', what),
-      signature: asSignature(item, 'signature', what)
-    };
-  });
-  return { hash, header, transactions };
 }
 
 /** One JSON line of the append-only block log. */

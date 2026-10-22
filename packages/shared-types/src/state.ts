@@ -1,4 +1,5 @@
 import type { BaseUnitAmount, HexString, Nonce, WalletAddress } from './primitives.js';
+import type { ChainErrorCode } from './errors.js';
 import type { Block } from './block.js';
 
 /**
@@ -52,4 +53,4 @@ export interface BlockchainStatus {
 /** Result of the `validateBlock` + `applyBlock` pair. */
 export type BlockApplyResult =
   | { readonly valid: true; readonly state: BlockchainState; readonly block: Block }
-  | { readonly valid: false; readonly reason: string; readonly message: string };
+  | { readonly valid: false; readonly reason: ChainErrorCode; readonly message: string };

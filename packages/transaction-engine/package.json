@@ -1,0 +1,26 @@
+{
+  "name": "@nexora/transaction-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nexora Core pending-transaction pool and development block production",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nexora/blockchain-core": "*",
+    "@nexora/blockchain-crypto": "*",
+    "@nexora/shared-types": "*"
+  }
+}

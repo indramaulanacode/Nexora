@@ -36,6 +36,20 @@ export {
 
 export { isBlockShape, validateBlock, type BlockValidationContext } from './block.js';
 
+export {
+  JsonCodecError,
+  decodeBlockJson,
+  decodeBlockLine,
+  decodeFeeMode,
+  decodeTransactionJson,
+  encodeBlockJson,
+  encodeBlockLine,
+  encodeTransactionJson,
+  type BlockHeaderJson,
+  type BlockJson,
+  type TransactionJson
+} from './json-codec.js';
+
 export { applyBlock, blockchainStatus, findAccount, validateAndApplyBlock } from './state.js';
 
 export {
