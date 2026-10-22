@@ -2,7 +2,7 @@
   "name": "@nexora/auth",
   "version": "0.1.0",
   "private": true,
-  "description": "Password hashing and short-lived JWT primitives for Nexora services",
+  "description": "Authentication primitives, service, HTTP handlers and SQLite repository for Nexora",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,6 +10,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "default": "./dist/http.js"
+    },
+    "./sqlite-repository": {
+      "types": "./dist/sqlite-repository.d.ts",
+      "default": "./dist/sqlite-repository.js"
     }
   },
   "files": ["dist"],

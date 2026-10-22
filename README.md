@@ -66,7 +66,7 @@ status.
 
 ## Requirements
 
-- Node.js `>= 22` (developed and verified on 22.17.1), npm `>= 10` (11.6.2).
+- Node.js `>= 22.13.0` (needed for the built-in `node:sqlite` adapter; developed on Node 22), npm `>= 10`.
 - No Docker, database or Redis is needed for anything in this repository today. Phase 3's storage is
   a plain file store, verified by writing and re-reading real directories under the OS temp root, and
   Phase 4's network is verified with real `ws` sockets on `127.0.0.1` — no external service, no daemon,
@@ -167,7 +167,7 @@ All of them are optional for development and validated by `@nexora/config`; see
 
 ## Authentication foundation
 
-Reusable password hashing, JWT validation, and an application-level `AuthService` for register/login/refresh/logout now live in [`@nexora/auth`](packages/auth/src/index.ts). See [`docs/authentication-security.md`](docs/authentication-security.md). HTTP routes and persistent user/session adapters are not implemented, so this is not yet a deployable login API and does not protect existing routes.
+Reusable password hashing, JWT validation, the `AuthService`, HTTP handlers, and a SQLite user/session adapter live in [`@nexora/auth`](packages/auth/src/index.ts). The Next.js dashboard mounts `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /api/auth/me`; `/login` provides sign-in and registration, and the trading dashboard checks the current session. Tokens are set in HttpOnly cookies. Configure `JWT_SECRET` and `NEXORA_AUTH_DB_PATH` in the dashboard process environment. SQLite is for self-hosted, single-instance development only, not serverless/multi-replica deployment. This prototype does not authorize a real trading backend or support real funds. See [`docs/authentication-security.md`](docs/authentication-security.md).
 
 ## Security posture
 
