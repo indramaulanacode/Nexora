@@ -294,7 +294,7 @@ function normalizeEmail(email: string): string {
 }
 
 function hashRefreshToken(token: string): string {
-  return createHmac('sha256', 'nexora-refresh-token-hash-v1').update(token).digest('hex');
+  return createHash('sha256').update(token).digest('hex');
 }
 
 /**
