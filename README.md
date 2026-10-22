@@ -165,6 +165,10 @@ All of them are optional for development and validated by `@nexora/config`; see
   Phase 7 onward.
 - `DATABASE_URL` / `REDIS_URL` — placeholders for later phases; nothing here connects to them.
 
+## Authentication foundation
+
+Reusable password-hashing and JWT primitives now live in [`@nexora/auth`](packages/auth/src/index.ts). See [`docs/authentication-security.md`](docs/authentication-security.md) for implementation scope and mandatory API integration steps. These primitives do not protect routes by themselves: the REST API, persistent users, sessions, and exchange backend are still not implemented.
+
 ## Security posture
 
 - Amounts are `bigint` base units end to end. Token values are parsed from decimal **strings**, so
