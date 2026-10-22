@@ -4,6 +4,7 @@ import {
   hashPassword,
   parseBearerToken,
   signAccessToken,
+  verifyPassword,
   verifyAccessToken
 } from '@nexora/auth';
 
@@ -22,12 +23,9 @@ describe('password hashing', () => {
     const first = await hashPassword('a-strong-test-password');
     const second = await hashPassword('a-strong-test-password');
     expect(first).not.toBe(second);
-    await expect((async () => {
-      const { verifyPassword } = await import('@nexora/auth');
-      expect(await verifyPassword('a-strong-test-password', first)).toBe(true);
-      expect(await verifyPassword('another-password-value', first)).toBe(false);
-      expect(await verifyPassword('a-strong-test-password', 'not-a-hash')).toBe(false);
-    })()).resolves.toBeUndefined();
+    expect(await verifyPassword('a-strong-test-password', first)).toBe(true);
+    expect(await verifyPassword('another-password-value', first)).toBe(false);
+    expect(await verifyPassword('a-strong-test-password', 'not-a-hash')).toBe(false);
   });
 
   it('rejects passwords outside the documented length range', async () => {
