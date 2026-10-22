@@ -1,10 +1,12 @@
 import React from 'react';
 import OrderBook from '@/components/OrderBook';
 import TradeForm from '@/components/TradeForm';
+import AuthGate from '@/components/AuthGate';
 import { Wallet } from 'lucide-react';
 
 export default function TradingDashboard() {
     return (
+        <AuthGate>
         <div className="min-h-screen p-6 bg-nexora-bg text-nexora-text">
             {/* Header */}
             <header className="flex justify-between items-center mb-8">
@@ -59,5 +61,6 @@ export default function TradingDashboard() {
                 </div>
             </main>
         </div>
+        </AuthGate>
     );
 }
