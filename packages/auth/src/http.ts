@@ -51,11 +51,11 @@ function authorizationHeader(headers: AuthHttpRequest['headers']): string | unde
   return key ? headers[key] : undefined;
 }
 
-function safeError(error: unknown, route: string): AuthHttpResponse {
+function safeError(route: string, error: unknown): AuthHttpResponse {
   if (!(error instanceof AuthError)) {
     return json(500, { error: 'Internal server error' });
   }
-  if (route === 'login' || route === 'refresh' || route === 'logout' || route === 'me') {
+  if (['login', 'refresh', 'logout', 'me'].includes(route)) {
     return json(401, { error: 'Authentication failed' });
   }
   return json(400, { error: 'Invalid request' });
@@ -74,14 +74,18 @@ export function createAuthHttpHandlers(auth: AuthService): Handler {
     try {
       if (method === 'POST' && route === 'register') {
         const input = credentials(request.body);
-        if (!input || input.password.length < 12) return json(400, { error: 'Invalid request' });
+        if (!input || input.password.length < 12) {
+          return json(400, { error: 'Invalid request' });
+        }
         const session = await auth.register(input.email, input.password);
         return json(201, session);
       }
 
       if (method === 'POST' && route === 'login') {
         const input = credentials(request.body);
-        if (!input || input.password.length < 1) return json(400, { error: 'Invalid request' });
+        if (!input || input.password.length < 1) {
+          return json(400, { error: 'Invalid request' });
+        }
         const session = await auth.login(input.email, input.password);
         return json(200, session);
       }
@@ -102,16 +106,17 @@ export function createAuthHttpHandlers(auth: AuthService): Handler {
       if (method === 'GET' && route === 'me') {
         const token = parseBearerToken(authorizationHeader(request.headers));
         const user = await auth.authenticateAccessToken(token);
-        return json(200, { user: { id: user.id, email: user.email, role: user.role } });
+        return json(200, {
+          user: { id: user.id, email: user.email, role: user.role }
+        });
       }
 
-      if (route === 'register' || route === 'login' || route === 'refresh' ||
-          route === 'logout' || route === 'me') {
+      if (['register', 'login', 'refresh', 'logout', 'me'].includes(route)) {
         return json(405, { error: 'Method not allowed' });
       }
       return json(404, { error: 'Not found' });
     } catch (error) {
-      return safeError(error, route);
+      return safeError(route, error);
     }
   };
 }
