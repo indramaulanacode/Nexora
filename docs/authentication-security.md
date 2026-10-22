@@ -14,7 +14,7 @@ The included SQLite adapter is intended for self-hosted, single-instance develop
 
 ## Configuration
 
-Set these variables in the environment of the process running the Next.js dashboard:
+For local development, copy `apps/dashboard/.env.example` to `apps/dashboard/.env.local`, replace the placeholder `JWT_SECRET` with a newly generated secret, and keep `.env.local` untracked. Next.js reads environment files from the dashboard project directory. For hosted deployments, set the same variables in the hosting environment. Required variables:
 
 - `JWT_SECRET`: independently generated high-entropy secret, at least 32 characters.
 - `NEXORA_AUTH_DB_PATH`: path to a persistent SQLite file; prefer an absolute path on a private persistent volume.
