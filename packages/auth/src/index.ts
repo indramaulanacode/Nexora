@@ -6,6 +6,7 @@ import {
   timingSafeEqual
 } from 'node:crypto';
 import { promisify } from 'node:util';
+import { createHash } from 'node:crypto';
 
 const scrypt = promisify(scryptCallback);
 const SCRYPT_N = 32_768;
@@ -217,4 +218,230 @@ export function parseBearerToken(header: string | undefined): string {
   const match = /^Bearer ([A-Za-z0-9._~-]+)$/i.exec(header);
   if (!match?.[1]) throw new AuthError('Authentication required');
   return match[1];
+}
+
+
+export type AuthUserStatus = 'active' | 'disabled';
+
+export interface AuthUser {
+  readonly id: string;
+  readonly email: string;
+  readonly passwordHash: string;
+  readonly role: AuthRole;
+  readonly status: AuthUserStatus;
+  readonly createdAt: number;
+}
+
+export interface NewAuthUser {
+  readonly id: string;
+  readonly email: string;
+  readonly passwordHash: string;
+  readonly role: 'user';
+  readonly status: 'active';
+  readonly createdAt: number;
+}
+
+export interface AuthUserRepository {
+  findByEmail(normalizedEmail: string): Promise<AuthUser | null>;
+  findById(id: string): Promise<AuthUser | null>;
+  /** Must enforce a unique constraint on normalized email atomically. */
+  create(user: NewAuthUser): Promise<AuthUser>;
+}
+
+export interface RefreshSession {
+  readonly id: string;
+  readonly userId: string;
+  /** SHA-256 hex digest only; never persist the raw refresh token. */
+  readonly tokenHash: string;
+  readonly expiresAt: number;
+  readonly createdAt: number;
+}
+
+export interface RefreshSessionRepository {
+  create(session: RefreshSession): Promise<void>;
+  findByTokenHash(tokenHash: string): Promise<RefreshSession | null>;
+  /** Atomically consumes the old token and inserts replacement, preventing replay. */
+  rotate(oldTokenHash: string, replacement: RefreshSession, nowSeconds: number): Promise<boolean>;
+  revoke(tokenHash: string, nowSeconds: number): Promise<void>;
+}
+
+export interface AuthServiceOptions {
+  readonly users: AuthUserRepository;
+  readonly sessions: RefreshSessionRepository;
+  readonly jwtSecret: string;
+  readonly issuer: string;
+  readonly audience: string;
+  readonly refreshTtlSeconds?: number;
+  readonly nowSeconds?: () => number;
+}
+
+export interface AuthSessionResult {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly tokenType: 'Bearer';
+  readonly expiresIn: number;
+  readonly user: {
+    readonly id: string;
+    readonly email: string;
+    readonly role: AuthRole;
+  };
+}
+
+const DEFAULT_REFRESH_TTL_SECONDS = 60 * 60 * 24 * 7;
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function hashRefreshToken(token: string): string {
+  return createHmac('sha256', 'nexora-refresh-token-hash-v1').update(token).digest('hex');
+}
+
+/**
+ * Application-level auth service. Persistence adapters must provide atomic email
+ * uniqueness and atomic refresh rotation. HTTP routes, request throttling, CSRF,
+ * and database adapters remain responsibilities of the API layer.
+ */
+export class AuthService {
+  private readonly users: AuthUserRepository;
+  private readonly sessions: RefreshSessionRepository;
+  private readonly jwtSecret: string;
+  private readonly issuer: string;
+  private readonly audience: string;
+  private readonly refreshTtlSeconds: number;
+  private readonly nowSeconds: () => number;
+
+  constructor(options: AuthServiceOptions) {
+    assertSecret(options.jwtSecret);
+    if (!options.issuer.trim() || !options.audience.trim()) {
+      throw new AuthError('Token issuer and audience are required');
+    }
+    const refreshTtl = options.refreshTtlSeconds ?? DEFAULT_REFRESH_TTL_SECONDS;
+    if (!Number.isSafeInteger(refreshTtl) || refreshTtl < 60 || refreshTtl > 60 * 60 * 24 * 30) {
+      throw new AuthError('Refresh token lifetime must be between 60 seconds and 30 days');
+    }
+    this.users = options.users;
+    this.sessions = options.sessions;
+    this.jwtSecret = options.jwtSecret;
+    this.issuer = options.issuer;
+    this.audience = options.audience;
+    this.refreshTtlSeconds = refreshTtl;
+    this.nowSeconds = options.nowSeconds ?? (() => Math.floor(Date.now() / 1000));
+  }
+
+  async register(email: string, password: string): Promise<AuthSessionResult> {
+    const normalizedEmail = normalizeEmail(email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) {
+      throw new AuthError('Invalid email or password');
+    }
+    const existing = await this.users.findByEmail(normalizedEmail);
+    if (existing) throw new AuthError('Unable to register with these credentials');
+
+    const now = this.nowSeconds();
+    const user = await this.users.create({
+      id: randomUUID(),
+      email: normalizedEmail,
+      passwordHash: await hashPassword(password),
+      role: 'user',
+      status: 'active',
+      createdAt: now
+    });
+    return this.issueSession(user);
+  }
+
+  async login(email: string, password: string): Promise<AuthSessionResult> {
+    const normalizedEmail = normalizeEmail(email);
+    const user = await this.users.findByEmail(normalizedEmail);
+    if (!user) {
+      // Perform a comparable scrypt operation to reduce user-enumeration timing leaks.
+      await hashPassword(password.length >= 12 && password.length <= 128 ? password : 'invalid-login-placeholder');
+      throw new AuthError('Invalid email or password');
+    }
+    const valid = await verifyPassword(password, user.passwordHash);
+    if (!valid || user.status !== 'active') throw new AuthError('Invalid email or password');
+    return this.issueSession(user);
+  }
+
+  async authenticateAccessToken(token: string): Promise<AuthUser> {
+    const claims = verifyAccessToken(token, {
+      secret: this.jwtSecret,
+      issuer: this.issuer,
+      audience: this.audience,
+      nowSeconds: this.nowSeconds()
+    });
+    const user = await this.users.findById(claims.sub);
+    if (!user || user.status !== 'active') throw new AuthError('Authentication required');
+    // The current user record is authoritative; do not trust a stale role claim.
+    return user;
+  }
+
+  async refresh(rawRefreshToken: string): Promise<AuthSessionResult> {
+    if (!/^[A-Za-z0-9_-]{40,100}$/.test(rawRefreshToken)) {
+      throw new AuthError('Invalid refresh token');
+    }
+    const now = this.nowSeconds();
+    const oldHash = hashRefreshToken(rawRefreshToken);
+    const oldSession = await this.sessions.findByTokenHash(oldHash);
+    if (!oldSession || oldSession.expiresAt <= now) throw new AuthError('Invalid refresh token');
+
+    const user = await this.users.findById(oldSession.userId);
+    if (!user || user.status !== 'active') throw new AuthError('Invalid refresh token');
+
+    const replacement = this.createRefreshSession(user.id, now);
+    const rotated = await this.sessions.rotate(oldHash, replacement.session, now);
+    if (!rotated) throw new AuthError('Invalid refresh token');
+    return this.issueAccessWithRefresh(user, replacement.rawToken, now);
+  }
+
+  async logout(rawRefreshToken: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{40,100}$/.test(rawRefreshToken)) return;
+    await this.sessions.revoke(hashRefreshToken(rawRefreshToken), this.nowSeconds());
+  }
+
+  private async issueSession(user: AuthUser): Promise<AuthSessionResult> {
+    const now = this.nowSeconds();
+    const refresh = this.createRefreshSession(user.id, now);
+    await this.sessions.create(refresh.session);
+    return this.issueAccessWithRefresh(user, refresh.rawToken, now);
+  }
+
+  private issueAccessWithRefresh(
+    user: AuthUser,
+    refreshToken: string,
+    now: number
+  ): AuthSessionResult {
+    const expiresIn = DEFAULT_ACCESS_TOKEN_TTL_SECONDS;
+    return {
+      accessToken: signAccessToken({
+        secret: this.jwtSecret,
+        subject: user.id,
+        role: user.role,
+        issuer: this.issuer,
+        audience: this.audience,
+        nowSeconds: now,
+        ttlSeconds: expiresIn
+      }),
+      refreshToken,
+      tokenType: 'Bearer',
+      expiresIn,
+      user: { id: user.id, email: user.email, role: user.role }
+    };
+  }
+
+  private createRefreshSession(userId: string, now: number): {
+    readonly rawToken: string;
+    readonly session: RefreshSession;
+  } {
+    const rawToken = randomBytes(48).toString('base64url');
+    return {
+      rawToken,
+      session: {
+        id: randomUUID(),
+        userId,
+        tokenHash: hashRefreshToken(rawToken),
+        createdAt: now,
+        expiresAt: now + this.refreshTtlSeconds
+      }
+    };
+  }
 }
