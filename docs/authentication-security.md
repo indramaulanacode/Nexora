@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The current repository has no REST API, user database, registration/login routes, or exchange backend. The `@nexora/auth` package now includes reusable security primitives and an application-level `AuthService` for registration, login, access-token verification, refresh-token rotation, and logout. It still does **not** expose HTTP routes or ship a persistent database adapter, so no existing route is automatically protected and it is not yet a deployable login API.
+The current repository has no integrated REST server, user database, or exchange backend. The `@nexora/auth` package includes reusable security primitives, an application-level `AuthService`, and framework-neutral HTTP handlers for registration, login, refresh, logout, and identity checks. The handlers are not mounted into a running server and no persistent database adapter is included, so this is not yet a deployable login API.
 
 ## Implemented primitives
 
@@ -12,13 +12,14 @@ The current repository has no REST API, user database, registration/login routes
 - Access-token TTL limited to 1–3600 seconds (default 15 minutes).
 - Strict Bearer-header parsing.
 - Service-level registration/login with normalized email, generic login errors, and an inactive-account check.
+- Framework-neutral handlers for `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, and `GET /auth/me`; responses use `no-store` and generic authentication failure responses.
 - Random refresh tokens whose SHA-256 hashes are persisted through an adapter interface; refresh rotation must be atomic and replay is rejected.
 - Access-token authentication re-reads the user record so disabled accounts and role changes can be enforced server-side.
 
 ## Required integration before deployment
 
 1. Implement a persistent user repository with unique normalized email, account status, role, password hash, and password-change timestamp. Its create operation must enforce email uniqueness atomically.
-2. Registration must validate input, normalize identifiers, handle duplicate races in the database, and never return password hashes.
+2. Mount the HTTP handlers in the real API server and adapt its request/response types. Enforce body-size limits and request parsing before invoking handlers. Registration must validate input, normalize identifiers, handle duplicate races in the database, and never return password hashes.
 3. Login must use a generic error for unknown users and wrong passwords, rate-limit by account and source, and perform a dummy password-hash verification for unknown accounts to reduce timing leaks.
 4. Verify tokens on every protected request. Check account status and authorization against current server-side state; a token's `role` claim alone must not authorize sensitive operations if roles can change.
 5. Use short-lived access tokens. The service supports refresh-token rotation and logout through `RefreshSessionRepository`; implement durable session storage and make `rotate` atomic before deploying. Access JWTs remain valid until expiry unless a request checks current user status or a revocation strategy is added.
