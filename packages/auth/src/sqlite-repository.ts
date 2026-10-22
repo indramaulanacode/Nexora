@@ -86,7 +86,7 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
   async findByEmail(normalizedEmail: string): Promise<AuthUser | null> {
     const row = this.db.prepare(
       'SELECT id, email, password_hash, role, status, created_at FROM auth_users WHERE email = ?'
-    ).get(normalizedEmail.toLowerCase()) as unknown as UserRow | undefined;
+    ).get(normalizedEmail.toLowerCase()) as unknown as unknown as UserRow | undefined;
     return asUser(row);
   }
 
