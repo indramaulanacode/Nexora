@@ -15,7 +15,6 @@ export default function TradingDashboard() {
                     <h1 className="text-2xl font-bold tracking-tight">NEXORA <span className="text-nexora-primary">L1</span></h1>
                 </div>
                 <div className="flex items-center gap-3">
-                    <a href="/login" className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium hover:border-nexora-primary">Sign in</a>
                     <button className="flex items-center gap-2 bg-nexora-card border border-gray-700 px-4 py-2 rounded-lg hover:bg-gray-800 transition-all">
                     <Wallet size={18} className="text-nexora-primary" />
                     <span className="text-sm font-medium">Connect Wallet</span>
