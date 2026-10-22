@@ -66,7 +66,7 @@ status.
 
 ## Requirements
 
-- Node.js `>= 22` (developed and verified on 22.17.1), npm `>= 10` (11.6.2).
+- Node.js `>= 22.13.0` (needed for the built-in `node:sqlite` adapter; developed on Node 22), npm `>= 10`.
 - No Docker, database or Redis is needed for anything in this repository today. Phase 3's storage is
   a plain file store, verified by writing and re-reading real directories under the OS temp root, and
   Phase 4's network is verified with real `ws` sockets on `127.0.0.1` — no external service, no daemon,
