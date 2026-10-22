@@ -69,8 +69,8 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS auth_users (' +
       'id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, ' +
-      'password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN (''user'', ''admin'')), ' +
-      'status TEXT NOT NULL CHECK (status IN (''active'', ''disabled'')), created_at INTEGER NOT NULL);' +
+      "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('user', 'admin')), " +
+      "status TEXT NOT NULL CHECK (status IN ('active', 'disabled')), created_at INTEGER NOT NULL);" +
       'CREATE TABLE IF NOT EXISTS auth_refresh_sessions (' +
       'id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE, ' +
       'token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);' +
@@ -97,21 +97,25 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
     return asUser(row);
   }
 
-  async create(user: NewAuthUser): Promise<AuthUser> {
-    try {
-      this.db.prepare(
-        'INSERT INTO auth_users (id, email, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-      ).run(user.id, user.email.toLowerCase(), user.passwordHash, user.role, user.status, user.createdAt);
-    } catch (error) {
-      if (error instanceof Error && /UNIQUE constraint failed: auth_users\\.email/i.test(error.message)) {
-        throw new AuthError('Unable to register with these credentials');
+  async create(user: NewAuthUser): Promise<AuthUser>;
+  async create(session: RefreshSession): Promise<void>;
+  async create(value: NewAuthUser | RefreshSession): Promise<AuthUser | void> {
+    if ('passwordHash' in value) {
+      const user = value;
+      try {
+        this.db.prepare(
+          'INSERT INTO auth_users (id, email, password_hash, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(user.id, user.email.toLowerCase(), user.passwordHash, user.role, user.status, user.createdAt);
+      } catch (error) {
+        if (error instanceof Error && /UNIQUE constraint failed: auth_users\.email/i.test(error.message)) {
+          throw new AuthError('Unable to register with these credentials');
+        }
+        throw error;
       }
-      throw error;
+      return user;
     }
-    return user;
-  }
 
-  async create(session: RefreshSession): Promise<void> {
+    const session = value;
     this.db.prepare(
       'INSERT INTO auth_refresh_sessions (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)'
     ).run(session.id, session.userId, session.tokenHash, session.expiresAt, session.createdAt);
