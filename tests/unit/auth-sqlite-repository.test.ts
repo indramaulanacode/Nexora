@@ -1,12 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  type NewAuthUser,
+  type RefreshSession
+} from '../../packages/auth/src/index.js';
 import { SqliteAuthRepositories } from '../../packages/auth/src/sqlite-repository.js';
-import type { NewAuthUser, RefreshSession } from '../../packages/auth/src/index.js';
 
 let directory = '';
+
 afterEach(async () => {
   if (directory) await rm(directory, { recursive: true, force: true });
   directory = '';
@@ -82,9 +86,14 @@ describe('SQLite authentication repositories', () => {
 
     await repositories.create(user);
     await repositories.create(current);
+
     const results = await Promise.all([
       repositories.rotate(current.tokenHash, replacement, 200),
-      repositories.rotate(current.tokenHash, { ...replacement, id: randomUUID(), tokenHash: 'd'.repeat(64) }, 200)
+      repositories.rotate(
+        current.tokenHash,
+        { ...replacement, id: randomUUID(), tokenHash: 'd'.repeat(64) },
+        200
+      )
     ]);
 
     expect(results.filter(Boolean)).toHaveLength(1);
