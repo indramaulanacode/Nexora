@@ -2,43 +2,44 @@
 
 ## Status and scope
 
-The current repository has no REST API, user database, registration/login routes, or exchange backend. The `@nexora/auth` package now includes reusable security primitives and an application-level `AuthService` for registration, login, access-token verification, refresh-token rotation, and logout. It still does **not** expose HTTP routes or ship a persistent database adapter, so no existing route is automatically protected and it is not yet a deployable login API.
+The authentication flow is mounted in the Next.js dashboard at `apps/dashboard/src/pages/api/auth/[action].ts`. It exposes these same-origin endpoints:
+
+- `POST /api/auth/register` and `POST /api/auth/login`
+- `POST /api/auth/refresh` and `POST /api/auth/logout`
+- `GET /api/auth/me`
+
+The dashboard includes a sign-in/register screen at `/login`. Successful authentication sets short-lived access and refresh credentials in `HttpOnly`, `SameSite=Strict` cookies; browser JavaScript does not receive the raw tokens. The route checks request origin for state-changing requests, caps JSON bodies, and applies a process-local write-rate limit. Reverse proxies must preserve the original host/origin correctly.
+
+The included SQLite adapter is intended for self-hosted, single-instance development. It is not suitable for serverless or multi-replica deployments with ephemeral local filesystems. Use a shared transactional database adapter before using that deployment model. The prototype still does not provide a complete exchange API, authorization on simulated trade routes, MFA, or withdrawal controls. Never use real funds.
+
+## Configuration
+
+Set these variables in the environment of the process running the Next.js dashboard:
+
+- `JWT_SECRET`: independently generated high-entropy secret, at least 32 characters.
+- `NEXORA_AUTH_DB_PATH`: path to a persistent SQLite file; prefer an absolute path on a private persistent volume.
+- `NEXORA_AUTH_ISSUER` and `NEXORA_AUTH_AUDIENCE`: optional identity strings with safe defaults.
+
+Do not commit secrets. Do not place database files in source control or a public/static directory. The SQLite adapter enables foreign keys, a busy timeout and WAL mode, enforces unique normalized email, stores only refresh-token hashes, and rotates sessions inside an immediate transaction. File permissions are tightened where the host OS permits it.
+
+The in-process rate limiter is only a small defense-in-depth measure; it resets when the process restarts and is not shared across workers. Add edge/platform rate limiting and monitoring before exposure to the public internet. Enforce HTTPS in the hosting layer; production cookies are marked Secure.
 
 ## Implemented primitives
 
-- Password hashing with Node.js `scrypt`, random 128-bit salts, a 64-byte derived key, and a fixed reviewed parameter set.
+- Password hashing with Node.js `scrypt`, random 128-bit salts and a 64-byte derived key.
 - Password verification with malformed-hash rejection and constant-time comparison.
 - HS256 JWT access-token signing and verification with a fixed algorithm allowlist, issuer, audience, subject, role, issued-at, expiration, and unique token ID.
 - Access-token TTL limited to 1–3600 seconds (default 15 minutes).
-- Strict Bearer-header parsing.
-- Service-level registration/login with normalized email, generic login errors, and an inactive-account check.
-- Random refresh tokens whose SHA-256 hashes are persisted through an adapter interface; refresh rotation must be atomic and replay is rejected.
+- Strict Bearer-header parsing and generic authentication errors.
+- Service-level registration/login with normalized email and inactive-account checks.
+- Random refresh tokens whose SHA-256 hashes are persisted; refresh rotation must be atomic and replay is rejected.
 - Access-token authentication re-reads the user record so disabled accounts and role changes can be enforced server-side.
 
-## Required integration before deployment
+## Local setup
 
-1. Implement a persistent user repository with unique normalized email, account status, role, password hash, and password-change timestamp. Its create operation must enforce email uniqueness atomically.
-2. Registration must validate input, normalize identifiers, handle duplicate races in the database, and never return password hashes.
-3. Login must use a generic error for unknown users and wrong passwords, rate-limit by account and source, and perform a dummy password-hash verification for unknown accounts to reduce timing leaks.
-4. Verify tokens on every protected request. Check account status and authorization against current server-side state; a token's `role` claim alone must not authorize sensitive operations if roles can change.
-5. Use short-lived access tokens. The service supports refresh-token rotation and logout through `RefreshSessionRepository`; implement durable session storage and make `rotate` atomic before deploying. Access JWTs remain valid until expiry unless a request checks current user status or a revocation strategy is added.
-6. Use HTTPS only outside local development. For browser sessions, prefer Secure, HttpOnly, SameSite cookies and CSRF defenses for cookie-authenticated state-changing requests. Do not store long-lived tokens in localStorage.
-7. Generate independent high-entropy `JWT_SECRET` and `SESSION_SECRET` values with a cryptographically secure generator, keep them in a deployment secret manager, and plan rotation. Never reuse wallet keys, API keys, or blockchain signing keys.
-8. Add endpoint authorization tests for cross-account access, role changes, disabled users, brute force, replay, token expiry, refresh rotation, and logout/revocation.
-9. Keep the exchange unavailable to real funds until account ownership, withdrawal authorization, MFA, audit trails, operational controls, and a full security review are complete.
+1. Copy `.env.example` and configure `JWT_SECRET` and `NEXORA_AUTH_DB_PATH` in the environment of the Next.js process.
+2. Install dependencies using the repository's Node.js 22.13+ toolchain.
+3. Start the dashboard from `apps/dashboard`, then open `/login`.
+4. Check the session with `GET /api/auth/me`; log out with `POST /api/auth/logout`.
 
-## Local validation
-
-Run:
-
-```bash
-npm install
-npm run build
-npm run typecheck
-npm test
-npm run lint
-npm run format:check
-npm run audit
-```
-
-These commands must pass in CI before merge. A dependency audit does not replace application security testing.
+Before deployment, pass build/typecheck/unit/integration/lint/format/audit in CI, verify the supported Node runtime, and complete security testing. In particular, test refresh replay, concurrent registration, rate-limit behavior behind the real proxy, disabled accounts, cookie policy, and error paths.
