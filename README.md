@@ -167,7 +167,7 @@ All of them are optional for development and validated by `@nexora/config`; see
 
 ## Authentication foundation
 
-Reusable password-hashing and JWT primitives now live in [`@nexora/auth`](packages/auth/src/index.ts). See [`docs/authentication-security.md`](docs/authentication-security.md) for implementation scope and mandatory API integration steps. These primitives do not protect routes by themselves: the REST API, persistent users, sessions, and exchange backend are still not implemented.
+Reusable password hashing, JWT validation, and an application-level `AuthService` for register/login/refresh/logout now live in [`@nexora/auth`](packages/auth/src/index.ts). See [`docs/authentication-security.md`](docs/authentication-security.md). HTTP routes and persistent user/session adapters are not implemented, so this is not yet a deployable login API and does not protect existing routes.
 
 ## Security posture
 
