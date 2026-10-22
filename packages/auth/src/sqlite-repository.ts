@@ -86,7 +86,7 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
   async findByEmail(normalizedEmail: string): Promise<AuthUser | null> {
     const row = this.db.prepare(
       'SELECT id, email, password_hash, role, status, created_at FROM auth_users WHERE email = ?'
-    ).get(normalizedEmail.toLowerCase()) as UserRow | undefined;
+    ).get(normalizedEmail.toLowerCase()) as unknown as UserRow | undefined;
     return asUser(row);
   }
 
@@ -97,8 +97,8 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
     return asUser(row);
   }
 
-  async create(user: NewAuthUser): Promise<AuthUser>;
-  async create(session: RefreshSession): Promise<void>;
+  create(user: NewAuthUser): Promise<AuthUser>;
+  create(session: RefreshSession): Promise<void>;
   async create(value: NewAuthUser | RefreshSession): Promise<AuthUser | void> {
     if ('passwordHash' in value) {
       const user = value;
@@ -124,7 +124,7 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
   async findByTokenHash(tokenHash: string): Promise<RefreshSession | null> {
     const row = this.db.prepare(
       'SELECT id, user_id, token_hash, expires_at, created_at FROM auth_refresh_sessions WHERE token_hash = ?'
-    ).get(tokenHash) as SessionRow | undefined;
+    ).get(tokenHash) as unknown as SessionRow | undefined;
     return asSession(row);
   }
 
