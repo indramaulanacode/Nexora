@@ -15,6 +15,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     async function loadSession() {
       try {
         let response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+
         if (response.status === 401) {
           const refreshed = await fetch('/api/auth/refresh', {
             method: 'POST',
@@ -32,11 +33,12 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const result = await response.json() as { user?: CurrentUser };
+        const result = (await response.json()) as { user?: CurrentUser };
         if (!result.user || typeof result.user.email !== 'string') {
           if (!cancelled) await router.replace('/login');
           return;
         }
+
         if (!cancelled) setEmail(result.user.email);
       } catch {
         if (!cancelled) await router.replace('/login');
@@ -46,7 +48,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
 
     void loadSession();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   async function signOut() {
@@ -74,8 +78,15 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <div>
       <div className="flex items-center justify-between border-b border-gray-800 bg-nexora-bg px-6 py-3 text-sm">
-        <span className="text-nexora-muted">Signed in as <strong className="text-nexora-text">{email}</strong></span>
-        <button type="button" onClick={signOut} disabled={signingOut} className="rounded-lg border border-gray-700 px-3 py-2 hover:border-nexora-primary disabled:opacity-60">
+        <span className="text-nexora-muted">
+          Signed in as <strong className="text-nexora-text">{email}</strong>
+        </span>
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={signingOut}
+          className="rounded-lg border border-gray-700 px-3 py-2 hover:border-nexora-primary disabled:opacity-60"
+        >
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </div>
