@@ -10,7 +10,7 @@ export const config = {
 type JsonObject = Record<string, unknown>;
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 60_000;
-const MAX_WRITES_PER_WINDOW = 30;
+const MAX_WRITES_PER_WINDOW = 10;
 const ACCESS_COOKIE = 'nexora_access';
 const REFRESH_COOKIE = 'nexora_refresh';
 
