@@ -1,0 +1,9 @@
+{
+  "name": "@nexora/sdk-js",
+  "version": "0.1.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "node-fetch": "^2.6.7"
+  }
+}

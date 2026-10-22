@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package nexora.exchange;
+
+option go_package = "github.com/nexora/chain/x/exchange/types";
+
+message MsgPlaceOrder {
+    string creator = 1;
+    string symbol = 2;
+    double price = 3;
+    double amount = 4;
+    bool is_buy = 5;
+}
+
+message MsgCancelOrder {
+    string creator = 1;
+    string order_id = 2;
+}
+
+message OrderResponse {
+    string order_id = 1;
+    string status = 2;
+}

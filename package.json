@@ -10,7 +10,7 @@
     "npm": ">=10.0.0"
   },
   "workspaces": [
-    "packages/*"
+    "apps/*", "packages/*", "chain"
   ],
   "scripts": {
     "dev": "tsc -p tsconfig.json --noEmit --watch",
