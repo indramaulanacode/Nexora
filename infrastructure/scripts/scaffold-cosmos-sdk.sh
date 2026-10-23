@@ -33,7 +33,7 @@ printf 'Ignite CLI: %s\n' "$version_output"
 printf 'Scaffolding module %s into %s\n' "$MODULE_PATH" "$target_dir"
 
 cd "$repo_root"
-ignite cosmos scaffold chain "$MODULE_PATH" \
+ignite scaffold chain "$MODULE_PATH" \
   --address-prefix nex \
   --no-module \
   --path "$repo_root"
