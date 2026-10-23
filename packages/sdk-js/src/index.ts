@@ -1,5 +1,7 @@
 import type { OrderBook, MsgPlaceOrder, OrderResponse } from '../../shared-types/index.js';
 
+export type { OrderBook, MsgPlaceOrder, OrderResponse };
+
 export class NexoraClient {
   private rpcUrl: string;
 

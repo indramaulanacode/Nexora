@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { OrderBook as OrderBookType } from '@nexora/sdk-js';
+import type { OrderBook as OrderBookType } from '@nexora/sdk-js';
 import { NexoraClient } from '@nexora/sdk-js';
 
 const client = new NexoraClient('http://localhost:8080');
