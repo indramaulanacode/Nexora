@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # Reproducible Phase 1 bootstrap. This generates a separate SDK application and
 # deliberately leaves the legacy TypeScript prototype and chain/ simulation intact.
 readonly EXPECTED_IGNITE_VERSION="v29.10.1"
-readonly MODULE_PATH="github.com/indramaulanacode/nexora/chain-sdk"
+readonly MODULE_PATH="github.com/indramaulanacode/nexora"
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -36,7 +36,7 @@ cd "$repo_root"
 ignite scaffold chain "$MODULE_PATH" \
   --address-prefix nex \
   --no-module \
-  --path "$repo_root"
+  --path "$target_dir"
 
 [[ -d "$target_dir" ]] || fail "Ignite exited without creating $target_dir."
 [[ -f "$target_dir/go.mod" ]] || fail "Generated scaffold has no go.mod."
@@ -51,6 +51,20 @@ fi
 grep -Fq 'github.com/cosmos/cosmos-sdk v0.53.6' "$target_dir/go.mod" ||
   fail "Expected Cosmos SDK v0.53.6 in generated go.mod; inspect the pinned Ignite template/version."
 
+(
+  cd "$target_dir"
+  printf '\nScaffolding the Nexora exchange module with a bank dependency...\n'
+  ignite scaffold module exchange --dep bank
+  printf '\nScaffolding order placement and cancellation messages...\n'
+  ignite scaffold message place-order symbol:string side:string price:string quantity:string --module exchange --no-simulation
+  ignite scaffold message cancel-order order-id:string --module exchange --no-simulation
+)
+
+[[ -f "$target_dir/x/exchange/keeper/msg_server_place_order.go" ]] ||
+  fail "The scaffold did not generate the exchange place-order message server."
+[[ -f "$target_dir/x/exchange/keeper/msg_server_cancel_order.go" ]] ||
+  fail "The scaffold did not generate the exchange cancel-order message server."
+
 printf '\nResolving generated Go dependencies...\n'
 (
   cd "$target_dir"
@@ -61,5 +75,5 @@ printf '\nResolving generated Go dependencies...\n'
   go build ./...
 )
 
-printf '\nPhase 1 scaffold checks passed. Review generated source and go.sum before committing.\n'
-printf 'This is a clean SDK scaffold only; the Nexora exchange module and mainnet readiness are not implemented.\n'
+printf '\nScaffold and build checks passed. Review generated source and go.sum before committing.\n'
+printf 'The exchange module has generated message boilerplate only; matching, persistent order-book logic, escrow, and mainnet readiness are not implemented.\n'
