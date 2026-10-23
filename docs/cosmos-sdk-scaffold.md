@@ -23,7 +23,7 @@ Prerequisites: a current Go installation compatible with the pinned scaffold, Gi
 Install the pinned Ignite CLI using its official installer:
 
 ```bash
-curl -sSf https://get.ignite.com/cli@v30.0.0! | bash
+curl -sSf https://get.ignite.com/cli@v29.10.1! | bash
 ignite version
 go version
 ```
