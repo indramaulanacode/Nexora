@@ -30,7 +30,7 @@ jobs:
       - name: Install pinned Ignite CLI
         shell: bash
         run: |
-          curl -sSf https://get.ignite.com/cli@v30.0.0! | bash
+          curl -sSf https://get.ignite.com/cli@v29.10.1! | bash
           ignite version
 
       - name: Generate, test, and build Cosmos SDK scaffold
