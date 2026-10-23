@@ -48,8 +48,8 @@ if [[ -d "$target_dir/.git" ]]; then
   rm -rf -- "$target_dir/.git"
 fi
 
-grep -Fq 'github.com/cosmos/cosmos-sdk v0.55.0' "$target_dir/go.mod" ||
-  fail "Expected Cosmos SDK v0.55.0 in generated go.mod; inspect the Ignite template/version."
+grep -Fq 'github.com/cosmos/cosmos-sdk v0.53.6' "$target_dir/go.mod" ||
+  fail "Expected Cosmos SDK v0.53.6 in generated go.mod; inspect the pinned Ignite template/version."
 
 printf '\nResolving generated Go dependencies...\n'
 (
