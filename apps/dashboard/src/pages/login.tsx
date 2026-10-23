@@ -51,7 +51,7 @@ export default function LoginPage() {
             N
           </div>
           <p className="text-xs uppercase tracking-[0.25em] text-nexora-primary">
-            Nexora Exchange · Testnet
+            Nexora Exchange · Local development
           </p>
           <h1 className="mt-2 text-3xl font-bold">
             {mode === 'login' ? 'Welcome back' : 'Create an account'}
