@@ -34,9 +34,7 @@ suite and its own CI job. Until then this directory is a design sketch kept for 
 
 ## Do not commit build output
 
-`chain/nexorad` is a compiled Mach-O binary (8.9 MB) that was committed by mistake and is
-listed in `.gitignore` for the future. To untrack the copy already in the index:
-
-```bash
-git rm --cached chain/nexorad
-```
+`chain/nexorad` is a compiled Mach-O binary (8.9 MB) that was committed by mistake. It is now
+untracked and listed in `.gitignore`, so a fresh clone will not contain it — build it from source
+with `go build -o nexorad ./chain/cmd/nexorad` if you need the mock to run. The blob still exists in
+the repository's history; shrinking that history is a separate, coordinated change.
