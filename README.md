@@ -71,7 +71,12 @@ status.
 
 ## Requirements
 
-- Node.js `>= 22.13.0` (needed for the built-in `node:sqlite` adapter; developed on Node 22), npm `>= 10`.
+- Node.js `>= 22.13.0` (needed for the built-in `node:sqlite` adapter; developed on Node 22), npm `>= 11`.
+- Both floors are enforced by `.npmrc` (`engine-strict=true`), so `npm ci` on an older toolchain stops with
+  `EBADENGINE` and the actual versions. npm 10 is specifically rejected because `npm ci` under npm 10.8.2
+  silently omits the optional `@rolldown/binding-linux-x64-gnu` package that vitest 5 loads, which makes the
+  whole test suite fail with `Cannot find native binding` rather than an engine warning. If you see that error,
+  upgrade npm (`npm install -g npm@11`) rather than debugging vitest.
 - No Docker, database or Redis is needed for anything in this repository today. Phase 3's storage is
   a plain file store, verified by writing and re-reading real directories under the OS temp root, and
   Phase 4's network is verified with real `ws` sockets on `127.0.0.1` — no external service, no daemon,
@@ -85,13 +90,17 @@ npm install
 cp .env.example .env   # optional: everything has safe development defaults
 ```
 
+`.nvmrc` selects Node 24 for local use because it bundles an npm that satisfies the `>= 11` floor. CI runs the
+floor itself (Node 22) with `npm-version: 11` pinned, so the minimum supported version stays exercised rather
+than only the version developers happen to have installed.
+
 ## Commands
 
 | Command                     | What it does                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------------- |
 | `npm run dev`               | TypeScript in watch mode (type errors only)                                                 |
 | `npm run dev:node`          | Build, then start one real P2P node from `NEXORA_*` environment variables (Ctrl-C stops it) |
-| `npm run build`             | Compile every package to `dist/` + declaration files, in dependency order                   |
+| `npm run build`             | Compile the 8 chain/auth packages to `dist/` + declaration files, in dependency order       |
 | `npm run typecheck`         | `tsc --noEmit` over packages, tests, scripts and config                                     |
 | `npm run lint`              | ESLint (type-aware) across the repo                                                         |
 | `npm run lint:fix`          | ESLint with `--fix`                                                                         |

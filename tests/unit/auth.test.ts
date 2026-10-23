@@ -92,6 +92,42 @@ describe('JWT access tokens', () => {
     ).toThrow(AuthError);
   });
 
+  it('rejects every non-canonical base64url spelling of a valid signature', () => {
+    // The final base64url character of a 32-byte HMAC carries only 4 significant
+    // bits, so decoding it discards 2 bits and 4 characters produce identical
+    // bytes. Accepting any of those 4 let a one-character signature mutation
+    // verify the token about 3 in 64 times.
+    const token = signAccessToken(tokenOptions);
+    const [header, payload, signature] = token.split('.');
+    const verify = (candidate: string) => () =>
+      verifyAccessToken(candidate, {
+        secret,
+        issuer: 'nexora-test',
+        audience: 'nexora-api',
+        nowSeconds: 1_800_000_001
+      });
+
+    expect(verify(token)).not.toThrow();
+
+    const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'];
+    const last = signature as string;
+    const canonical = Buffer.from(last, 'base64url').toString('base64url');
+    expect(canonical).toBe(last);
+
+    const aliases = alphabet.filter(
+      (character) =>
+        character !== last[last.length - 1] &&
+        Buffer.from(`${last.slice(0, -1)}${character}`, 'base64url').equals(
+          Buffer.from(last, 'base64url')
+        )
+    );
+    expect(aliases).toHaveLength(3);
+
+    for (const character of aliases) {
+      expect(verify(`${header}.${payload}.${last.slice(0, -1)}${character}`)).toThrow(AuthError);
+    }
+  });
+
   it('rejects weak secrets and token lifetimes longer than one hour', () => {
     expect(() => signAccessToken({ ...tokenOptions, secret: 'short' })).toThrow(AuthError);
     expect(() => signAccessToken({ ...tokenOptions, ttlSeconds: 3601 })).toThrow(AuthError);

@@ -81,8 +81,8 @@ export default function TradingDashboard() {
                   Built-in public test accounts
                 </p>
                 <p className="mb-3 text-xs leading-5 text-amber-300">
-                  Local development only. These identities use publicly derivable test keys and
-                  must never hold real assets.
+                  Local development only. These identities use publicly derivable test keys and must
+                  never hold real assets.
                 </p>
                 {DEV_WALLETS.map((candidate) => (
                   <button

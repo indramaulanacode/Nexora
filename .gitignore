@@ -33,6 +33,7 @@ secrets/
 .idea/
 .vscode/
 *.log
+.qoder/
 
 # Framework caches
 .next/

@@ -193,7 +193,15 @@ export function verifyAccessToken(
     'base64url'
   );
   const suppliedSignature = Buffer.from(encodedSignature, 'base64url');
-  if (!safeEqual(expectedSignature, suppliedSignature)) {
+  // A 32-byte HMAC encodes to 43 base64url characters, and the final character
+  // carries only 4 significant bits. Decoding discards the other 2, so 4
+  // distinct characters produce identical bytes: without the canonical-form
+  // check, replacing the last signature character still verified the token about
+  // 3 in 64 times.
+  if (
+    Buffer.from(suppliedSignature).toString('base64url') !== encodedSignature ||
+    !safeEqual(expectedSignature, suppliedSignature)
+  ) {
     throw new AuthError('Invalid access token');
   }
 

@@ -4,20 +4,33 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    name: TypeScript build, tests and security checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # node-version must satisfy engines.node (>=22.13.0): tests import
+      # node:sqlite, which does not exist before Node 22.5. npm-version must
+      # satisfy engines.npm (>=11.0.0): npm 10 omits the optional @rolldown
+      # native binding that vitest 5 needs, so `npm ci` yields an unrunnable
+      # tree. Repository .npmrc sets engine-strict, so a drift fails here
+      # loudly instead of producing a confusing native-binding error.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+          npm-version: 11
           cache: npm
+
       - run: npm ci
+
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
@@ -25,3 +38,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run audit
+
+      # The dashboard is a separate workspace that the root build does not
+      # cover, so its build was previously unverified by any automated check.
+      - run: npm run build --workspace nexora-dashboard
