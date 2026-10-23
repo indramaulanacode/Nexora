@@ -1,0 +1,13 @@
+syntax = "proto3";
+package nexora.exchange.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/indramaulanacode/nexora/x/exchange/types";
+
+// Params defines the parameters for the module.
+message Params {
+  option (amino.name) = "nexora/x/exchange/Params";
+  option (gogoproto.equal) = true;
+}

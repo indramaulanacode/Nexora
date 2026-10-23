@@ -4,6 +4,8 @@ set -Eeuo pipefail
 # Reproducible Phase 1 bootstrap. This generates a separate Cosmos SDK app and
 # the initial exchange module/message APIs, without changing the existing prototype.
 readonly EXPECTED_IGNITE_VERSION="v29.10.1"
+readonly EXPECTED_GO_VERSION="go1.26.10"
+readonly EXPECTED_BUF_VERSION="v1.75.0"
 readonly MODULE_PATH="github.com/indramaulanacode/nexora"
 
 fail() {
@@ -12,19 +14,19 @@ fail() {
 }
 
 command -v git >/dev/null 2>&1 || fail "git is required."
-command -v go >/dev/null 2>&1 || fail "Go is required. Use Go 1.26.5 or newer for the pinned CI toolchain."
+command -v go >/dev/null 2>&1 || fail "Go $EXPECTED_GO_VERSION is required for the pinned scaffold toolchain."
 command -v ignite >/dev/null 2>&1 || fail "Ignite CLI is missing. Install the pinned version with: curl -sSf https://get.ignite.com/cli@v29.10.1! | bash"
 
+# Keep Ignite's global configuration and Buf's module cache out of read-only
+# home directories. Callers can still provide their own writable locations.
+export IGNT_CONFIG_DIR="${IGNT_CONFIG_DIR:-${TMPDIR:-/tmp}/nexora-ignite-config}"
+export BUF_CACHE_DIR="${BUF_CACHE_DIR:-${TMPDIR:-/tmp}/nexora-buf-cache}"
+export GOTOOLCHAIN=local
+mkdir -p -- "$IGNT_CONFIG_DIR" "$BUF_CACHE_DIR"
+
 go_version="$(go env GOVERSION 2>/dev/null)" || fail "Could not determine the Go version."
-if [[ "$go_version" =~ ^go([0-9]+)\.([0-9]+)(\.([0-9]+))? ]]; then
-  go_major="${BASH_REMATCH[1]}"
-  go_minor="${BASH_REMATCH[2]}"
-  go_patch="${BASH_REMATCH[4]:-0}"
-  if (( go_major < 1 || (go_major == 1 && (go_minor < 26 || (go_minor == 26 && go_patch < 5)) ) )); then
-    fail "Go 1.26.5 or newer is required; detected $go_version."
-  fi
-else
-  fail "Could not parse the Go version: $go_version."
+if [[ "$go_version" != "$EXPECTED_GO_VERSION" ]]; then
+  fail "Expected Go $EXPECTED_GO_VERSION for reproducible tool resolution; detected $go_version."
 fi
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "Run this script from inside a Nexora Git checkout."
@@ -63,6 +65,10 @@ fi
 
 grep -Fq 'github.com/cosmos/cosmos-sdk v0.53.6' "$target_dir/go.mod" ||
   fail "Expected Cosmos SDK v0.53.6 in generated go.mod; inspect the pinned Ignite template/version."
+
+go -C "$target_dir" mod edit -toolchain="$EXPECTED_GO_VERSION" -require="github.com/bufbuild/buf@$EXPECTED_BUF_VERSION"
+grep -Fq "github.com/bufbuild/buf $EXPECTED_BUF_VERSION" "$target_dir/go.mod" ||
+  fail "Expected Buf CLI $EXPECTED_BUF_VERSION in generated go.mod."
 
 (
   cd "$target_dir"

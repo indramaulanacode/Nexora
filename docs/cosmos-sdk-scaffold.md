@@ -12,13 +12,14 @@ The bootstrap intentionally uses an exact tool version, not `latest`:
 | Cosmos SDK | `v0.53.6`      | Exact SDK version expected by the scaffold guard.                     |
 | IBC-Go     | `v10.4.0`      | Dependency version in the Ignite v29.10.1 scaffold template.          |
 | CometBFT   | `v0.38.21`     | Dependency version in the Ignite v29.10.1 scaffold template.          |
-| Go         | `1.26.5` in CI | The scaffold template includes the dependency adjustment for Go 1.26. |
+| Buf CLI    | `v1.75.0`      | Version pinned into the generated Go tool dependency lock.             |
+| Go         | `1.26.10`      | Exact toolchain pinned for reproducible generation and builds.        |
 
 The documented Ignite v30 migration currently describes the next SDK line, but v30.0.0 is not used here because the public release list shows v29.10.1 as the latest tagged stable release at the time of this change. References: [Ignite CLI releases](https://github.com/ignite/cli/releases), [v29.10.1 release notes](https://github.com/ignite/cli/releases/tag/v29.10.1), [Cosmos SDK v0.53.6 module](https://pkg.go.dev/github.com/cosmos/cosmos-sdk@v0.53.6).
 
 ## Run locally
 
-Prerequisites: a current Go installation compatible with the pinned scaffold, Git, and network access to download Go modules and the Ignite CLI.
+Prerequisites: Go `1.26.10`, Git, and network access to download Go modules and the Ignite CLI.
 
 Install the pinned Ignite CLI using its official installer:
 
@@ -54,5 +55,7 @@ Phase 1 can be marked complete only when all of these are true on the same commi
 - `go mod tidy`, `go test ./...`, and `go build ./...` succeed.
 - A developer initializes and starts the generated node locally and verifies that CometBFT commits blocks.
 - The generated source and dependency checksums are reviewed and committed; the build artifact alone is not the source of record.
+
+Local verification on 2026-10-24 passed `go test ./...` and `go build ./...`. A fresh development node initialized under `/tmp`; after rebuilding and restarting with the current source, it reached height 34 and reported `catching_up: false`. The generated source is available for review; CI and commit review remain outstanding.
 
 No test or build is claimed to have passed until the workflow or local commands actually finish successfully.

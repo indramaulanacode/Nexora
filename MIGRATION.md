@@ -45,7 +45,7 @@ The `chain/nexorad` binary must not be used as a substitute for building the sou
 
 ## Phase 1 — Toolchain and initial SDK scaffold
 
-**Status: not verified; do not proceed to Phase 2 until the scaffold runs.**
+**Status: local scaffold, test, build, and block-production checks passed on 2026-10-24; generated source is exposed for review. Keep Phase 1 open until source review and CI validate the same change.**
 
 ### Selected stable toolchain
 
@@ -55,7 +55,8 @@ The repository now includes a reproducible bootstrap entry point in [`infrastruc
 - Cosmos SDK: `v0.53.6`
 - IBC-Go: `v10.4.0`
 - CometBFT: `v0.38.21`
-- CI Go toolchain: `1.26.5`
+- Buf CLI: `v1.75.0`
+- CI Go toolchain: `1.26.10`
 
 This version line uses `ignite scaffold chain`. Ignite v30 documentation changes the command namespace to `ignite cosmos scaffold chain`, but that newer toolchain is not selected until its stable tagged release is verified. These components must not be mixed across SDK release lines.
 
@@ -77,19 +78,20 @@ ignite version
 
 The dedicated [Cosmos SDK scaffold workflow](.github/workflows/cosmos-sdk-scaffold.yml) runs generation, tests, and build for relevant pull requests and can be manually dispatched. It is designed to upload the generated scaffold as a short-retention artifact for review; this artifact is not a replacement for committing reviewed source code.
 
-**Current validation status:** the workflow has been added, but GitHub Actions runs seen for this repository are returning `startup_failure` with zero jobs. Therefore the bootstrap has not yet been verified in CI or locally in this environment. Do not mark Phase 1 complete until dependency resolution, tests, build, local genesis initialization, and block production have all been verified. Until then, the custom `chain/app` remains a simulation and must not be described as a production L1.
+**Current validation status:** local dependency resolution, `go test ./...`, `go build ./...`, fresh development genesis initialization, and CometBFT block production have passed. After rebuilding and restarting with the current source, the local node reached height 34 with `catching_up: false`. GitHub Actions runs previously seen for this repository returned `startup_failure` with zero jobs, so CI validation remains outstanding. Phase 1 is not complete until source review and CI pass on the same change. The custom `chain/app` remains a simulation and must not be described as a production L1.
 
 ## Phase 2 — Protobuf and transaction API
 
-**Status: initial code-generation commands are included in the bootstrap; generated output is not yet verified.**
+**Status: stateless message validation is implemented and locally tested; persistent order state and all exchange business logic remain incomplete.**
 
-- The bootstrap scaffolds `x/exchange`, declares `bank` as a module dependency, and generates the `MsgPlaceOrder` and `MsgCancelOrder` message-server boilerplate. It uses string fields for price and quantity at the wire boundary so the implementation can enforce canonical integer units without floating-point conversion.
+- The bootstrap scaffolds `x/exchange`, declares `bank` as a module dependency, and generates the `MsgPlaceOrder` and `MsgCancelOrder` message services. The keeper validates creator addresses, canonical `BASE/QUOTE` symbol syntax, exact `buy`/`sell` sides, canonical positive uint256 price/quantity strings, and bounded order IDs. Valid requests return an explicit not-ready error because persistent state, matching, ownership checks, and settlement are not implemented.
+- There is no on-chain market registry or denom allowlist yet. Symbol validation currently checks syntax only; configure supported markets, denoms, and market-specific size limits before enabling order placement.
 - Review the generated versioned protobuf definitions, SDK message services, CLI commands and signer fields. Commit generated sources only after the scaffold build passes and output has been inspected.
-- Implement explicit validation: accepted symbols and denoms, only `buy`/`sell` sides, canonical positive integer price/quantity strings, maximum order sizes, ID ownership, and message/body limits.
+- Implement accepted-market and denom validation, market-specific maximum order sizes, persisted order ID ownership checks, and transaction/body limits.
 - Add persistent-order-book query types and deterministic order/trade events.
 - Ensure each state-changing message has a verified signer and validates symbol, denom, price, quantity, order ID and size limits.
 - Define canonical integer/fixed-point units, quote/base scaling, fee rounding and overflow behavior. Never use floating-point values for consensus state or matching.
-- Add unit tests for message validation, signer/ownership validation, serialization compatibility and invalid transactions.
+- Expand unit tests to cover signer/ownership validation, serialization compatibility and invalid transactions.
 
 **Gate:** generated code is reproducible, the SDK recognizes the messages, invalid messages are rejected, and the tests pass. Message scaffolding alone does not implement order matching or fund settlement.
 
