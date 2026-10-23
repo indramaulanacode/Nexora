@@ -1,4 +1,5 @@
-import { AuthError, AuthService, parseBearerToken } from './index.js';
+import { AuthError, parseBearerToken } from './index.js';
+import type { AuthService } from './index.js';
 
 export interface AuthHttpRequest {
   readonly method: string;
@@ -33,16 +34,20 @@ function json(status: number, body: unknown): AuthHttpResponse {
 }
 
 function credentials(body: unknown): { email: string; password: string } | null {
-  if (!isRecord(body) || typeof body.email !== 'string' || typeof body.password !== 'string') {
+  if (
+    !isRecord(body) ||
+    typeof body['email'] !== 'string' ||
+    typeof body['password'] !== 'string'
+  ) {
     return null;
   }
-  if (body.email.length > 254 || body.password.length > 128) return null;
-  return { email: body.email, password: body.password };
+  if (body['email'].length > 254 || body['password'].length > 128) return null;
+  return { email: body['email'], password: body['password'] };
 }
 
 function refreshCredential(body: unknown): string | null {
-  if (!isRecord(body) || typeof body.refreshToken !== 'string') return null;
-  return body.refreshToken;
+  if (!isRecord(body) || typeof body['refreshToken'] !== 'string') return null;
+  return body['refreshToken'];
 }
 
 function authorizationHeader(headers: AuthHttpRequest['headers']): string | undefined {

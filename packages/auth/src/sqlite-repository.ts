@@ -67,7 +67,9 @@ export class SqliteAuthRepositories implements AuthUserRepository, RefreshSessio
     }
 
     this.db = new DatabaseSync(location);
-    this.db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    this.db.exec(
+      'PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;'
+    );
     this.db.exec(
       [
         'CREATE TABLE IF NOT EXISTS auth_users (',

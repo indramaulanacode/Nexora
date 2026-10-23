@@ -2,13 +2,20 @@ import {
   createHmac,
   randomBytes,
   randomUUID,
+  type ScryptOptions,
   scrypt as scryptCallback,
   timingSafeEqual
 } from 'node:crypto';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 
-const scrypt = promisify(scryptCallback);
+// promisify() resolves the 3-argument scrypt overload, which drops the options object.
+const scrypt = promisify(scryptCallback) as (
+  password: string,
+  salt: Buffer,
+  keylen: number,
+  options: ScryptOptions
+) => Promise<Buffer>;
 const SCRYPT_N = 32_768;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
@@ -85,12 +92,12 @@ export async function hashPassword(password: string): Promise<string> {
     throw new AuthError('Password must contain between 12 and 128 characters');
   }
   const salt = randomBytes(16);
-  const derived = (await scrypt(password, salt, SCRYPT_KEY_LENGTH, {
+  const derived = await scrypt(password, salt, SCRYPT_KEY_LENGTH, {
     N: SCRYPT_N,
     r: SCRYPT_R,
     p: SCRYPT_P,
     maxmem: SCRYPT_MAXMEM
-  })) as Buffer;
+  });
   return [
     'scrypt',
     SCRYPT_N,
@@ -115,12 +122,12 @@ export async function verifyPassword(password: string, encodedHash: string): Pro
     const salt = Buffer.from(parts[4] ?? '', 'base64url');
     const expected = Buffer.from(parts[5] ?? '', 'base64url');
     if (salt.length !== 16 || expected.length !== SCRYPT_KEY_LENGTH) return false;
-    const actual = (await scrypt(password, salt, SCRYPT_KEY_LENGTH, {
+    const actual = await scrypt(password, salt, SCRYPT_KEY_LENGTH, {
       N: SCRYPT_N,
       r: SCRYPT_R,
       p: SCRYPT_P,
       maxmem: SCRYPT_MAXMEM
-    })) as Buffer;
+    });
     return safeEqual(actual, expected);
   } catch {
     return false;
@@ -164,10 +171,7 @@ export function verifyAccessToken(
 ): AccessTokenClaims {
   assertSecret(options.secret);
   const segments = token.split('.');
-  if (
-    segments.length !== 3 ||
-    segments.some((segment) => !/^[A-Za-z0-9_-]+$/.test(segment))
-  ) {
+  if (segments.length !== 3 || segments.some((segment) => !/^[A-Za-z0-9_-]+$/.test(segment))) {
     throw new AuthError('Invalid access token');
   }
 
@@ -181,7 +185,7 @@ export function verifyAccessToken(
     throw new AuthError('Invalid access token');
   }
 
-  if (!isRecord(header) || header.alg !== 'HS256' || header.typ !== 'JWT') {
+  if (!isRecord(header) || header['alg'] !== 'HS256' || header['typ'] !== 'JWT') {
     throw new AuthError('Unsupported access token');
   }
   const expectedSignature = Buffer.from(
@@ -197,14 +201,21 @@ export function verifyAccessToken(
   const now = options.nowSeconds ?? Math.floor(Date.now() / 1000);
   const { sub, role, iss, aud, iat, exp, jti } = payload;
   if (
-    typeof sub !== 'string' || sub.length === 0 ||
+    typeof sub !== 'string' ||
+    sub.length === 0 ||
     (role !== 'user' && role !== 'admin') ||
     iss !== options.issuer ||
     aud !== options.audience ||
-    typeof iat !== 'number' || !Number.isSafeInteger(iat) || iat > now ||
-    typeof exp !== 'number' || !Number.isSafeInteger(exp) || exp <= now ||
-    exp <= iat || exp - iat > 3600 ||
-    typeof jti !== 'string' || jti.length === 0
+    typeof iat !== 'number' ||
+    !Number.isSafeInteger(iat) ||
+    iat > now ||
+    typeof exp !== 'number' ||
+    !Number.isSafeInteger(exp) ||
+    exp <= now ||
+    exp <= iat ||
+    exp - iat > 3600 ||
+    typeof jti !== 'string' ||
+    jti.length === 0
   ) {
     throw new AuthError('Invalid or expired access token');
   }
@@ -219,7 +230,6 @@ export function parseBearerToken(header: string | undefined): string {
   if (!match?.[1]) throw new AuthError('Authentication required');
   return match[1];
 }
-
 
 export type AuthUserStatus = 'active' | 'disabled';
 
@@ -354,7 +364,9 @@ export class AuthService {
     const user = await this.users.findByEmail(normalizedEmail);
     if (!user) {
       // Perform a comparable scrypt operation to reduce user-enumeration timing leaks.
-      await hashPassword(password.length >= 12 && password.length <= 128 ? password : 'invalid-login-placeholder');
+      await hashPassword(
+        password.length >= 12 && password.length <= 128 ? password : 'invalid-login-placeholder'
+      );
       throw new AuthError('Invalid email or password');
     }
     const valid = await verifyPassword(password, user.passwordHash);
@@ -428,7 +440,10 @@ export class AuthService {
     };
   }
 
-  private createRefreshSession(userId: string, now: number): {
+  private createRefreshSession(
+    userId: string,
+    now: number
+  ): {
     readonly rawToken: string;
     readonly session: RefreshSession;
   } {

@@ -143,8 +143,8 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-xs leading-5 text-nexora-muted">
-          This is a development prototype. Do not use a password from another service or deposit real
-          funds. Session cookies are HttpOnly and are not exposed to browser JavaScript.
+          This is a development prototype. Do not use a password from another service or deposit
+          real funds. Session cookies are HttpOnly and are not exposed to browser JavaScript.
         </p>
       </section>
     </main>

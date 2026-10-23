@@ -5,18 +5,18 @@ rule of this project that documentation reflects implemented features, not plann
 
 ## Status at a glance
 
-| Spec phase                    | State                  | What exists here                                                                                                                                                                                                       |
-| ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 — Project Foundation        | **Done**               | npm workspaces, TypeScript project references, ESLint, Prettier, Vitest, env validation, `.env.example`, README, docs                                                                                                  |
-| 2 — Blockchain Core           | **Done**               | data structures, deterministic hashing, Ed25519 verification, transaction validation, block validation, state transitions, pending pool, block production, 216 unit tests                                              |
-| 3 — Persistent Storage        | **Done (dev store)**   | `@nexora/blockchain-storage`: append-only block log + atomic state snapshot per node directory, replay-verified recovery, single-writer lock, 11 integration tests against real directories                            |
-| 4 — Three-Node P2P Network    | **Done (dev network)** | `@nexora/blockchain-network`: `nexora-p2p/0.1` over `ws://127.0.0.1`, handshake, gossip, bounded height-based sync, per-peer rate limits, three-node integration suite, `npm run dev:node` and `npm run smoke:network` |
-| 5 — Consensus and Test Coin   | Partial                | dev genesis allocation, transfers, fees; **no consensus protocol** — see `docs/consensus-limitations.md`                                                                                                               |
-| 6 — Blockchain API/Explorer   | Not started            | `blockchainStatus()` and `NexoraNode.account()` are the only prepared read models                                                                                                                                      |
-| 7 — Exchange Backend          | Not started            | `@nexora/auth` provides password/JWT primitives and a service layer for register/login/refresh/logout; HTTP routes, persistent user/session adapters, and exchange backend remain unimplemented                                                                                                                                                                                                                |
-| 8 — Exchange Frontend         | Not started            | nothing; no `apps/` directory yet                                                                                                                                                                                      |
-| 9 — Integration and Hardening | Partial                | lint/typecheck/test/build/audit run on every change; three executed test tiers plus three smoke scripts; no security review beyond what is written down                                                                |
-| 10 — Testnet Readiness        | Not started            | —                                                                                                                                                                                                                      |
+| Spec phase                    | State                  | What exists here                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Project Foundation        | **Done**               | npm workspaces, TypeScript project references, ESLint, Prettier, Vitest, env validation, `.env.example`, README, docs                                                                                                                                                                                                                                                                                      |
+| 2 — Blockchain Core           | **Done**               | data structures, deterministic hashing, Ed25519 verification, transaction validation, block validation, state transitions, pending pool, block production, 230 unit tests                                                                                                                                                                                                                                  |
+| 3 — Persistent Storage        | **Done (dev store)**   | `@nexora/blockchain-storage`: append-only block log + atomic state snapshot per node directory, replay-verified recovery, single-writer lock, 11 integration tests against real directories                                                                                                                                                                                                                |
+| 4 — Three-Node P2P Network    | **Done (dev network)** | `@nexora/blockchain-network`: `nexora-p2p/0.1` over `ws://127.0.0.1`, handshake, gossip, bounded height-based sync, per-peer rate limits, three-node integration suite, `npm run dev:node` and `npm run smoke:network`                                                                                                                                                                                     |
+| 5 — Consensus and Test Coin   | Partial                | dev genesis allocation, transfers, fees; **no consensus protocol** — see `docs/consensus-limitations.md`                                                                                                                                                                                                                                                                                                   |
+| 6 — Blockchain API/Explorer   | Not started            | `blockchainStatus()` and `NexoraNode.account()` are the only prepared read models                                                                                                                                                                                                                                                                                                                          |
+| 7 — Exchange Backend          | Partial (auth only)    | `@nexora/auth`: scrypt password hashing, HS256 access tokens, refresh rotation, framework-neutral HTTP handlers for register/login/refresh/logout/me (`src/http.ts`) and a `node:sqlite` adapter for users and sessions (`src/sqlite-repository.ts`). **No order book, no matching engine, no exchange ledger, no REST API for the chain.**                                                                |
+| 8 — Exchange Frontend         | Partial (auth UI only) | `apps/dashboard` exists (Next.js 14 pages router + Tailwind): login/registration screen, `AuthGate`, and `/api/auth/[action]` issuing HttpOnly `SameSite=Strict` cookies with an origin check and a per-IP write limit. `next build` **fails**: `OrderBook.tsx` and `TradeForm.tsx` import `@nexora/sdk-js` and call the Go mock's `/api/v1/*` endpoints on port 8080, which the real node does not serve. |
+| 9 — Integration and Hardening | Partial                | `build`, `typecheck`, `lint`, `format:check`, `test` and `test:integration` pass and run in CI; `npm run audit` **currently fails** because `apps/dashboard` pins a Next.js release with published advisories. Three executed test tiers plus three smoke scripts; no security review beyond what is written down                                                                                          |
+| 10 — Testnet Readiness        | Not started            | —                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Implemented packages
 
@@ -24,12 +24,13 @@ rule of this project that documentation reflects implemented features, not plann
 packages/
   shared-types/        @nexora/shared-types        all typed structures, no logic, no dependencies
   config/              @nexora/config              environment validation, units, protocol limits, genesis config parsing
-  auth/                @nexora/auth                scrypt password hashes, HS256 JWT, register/login service, refresh rotation interface, Bearer parsing (no HTTP routes or DB adapters)
+  auth/                @nexora/auth                scrypt password hashes, HS256 JWT, register/login/refresh/logout service, Bearer parsing, framework-neutral HTTP handlers, `node:sqlite` user and session adapter
   blockchain-crypto/   @nexora/blockchain-crypto   canonical serialization, SHA-256, Merkle, Ed25519, addresses
   blockchain-core/     @nexora/blockchain-core     transaction/block validation, state transitions, dev parameters
   blockchain-storage/  @nexora/blockchain-storage  file-backed block log, state snapshot, recovery, indexes, locking
   transaction-engine/  @nexora/transaction-engine  pending pool, block production (still no I/O)
   blockchain-network/  @nexora/blockchain-network  ws transport, peer table, sync decisions, NexoraNode
+  sdk-js/              @nexora/sdk-js              31 lines calling the Go mock's `/api/v1/*` endpoints; not part of the build order and not usable against a real node
 ```
 
 ### Dependency direction (enforced by the build order, never circular)
@@ -114,7 +115,7 @@ API layer can map them to responses without parsing messages.
 ## Testing strategy
 
 - `tests/unit/` — Vitest, aliased to package **sources** so no build step is needed. This is `npm test`
-  (216 tests / 13 files, including the protocol, peer-table and sync-decision suites).
+  (230 tests / 17 files, including the protocol, peer-table, sync-decision and auth suites).
 - `tests/integration/` — `npm run test:integration` (21 tests / 2 files). Storage tests run against
   real temporary directories under the OS temp root: no filesystem call is mocked, every case writes
   bytes, closes the store and opens it again. Network tests start **three real in-process nodes** on
@@ -149,9 +150,13 @@ Empty stubs are deliberately not committed. These directories appear when a phas
 packages/wallet-sdk/           Phase 2/6 wallet key handling outside the node process
 packages/exchange-engine/      Phase 7   auth, order book, matching, ledger
 apps/api/                      Phase 6   versioned REST API
-apps/explorer/                 Phase 6   block explorer
-apps/dashboard/                Phase 8   Next.js + Tailwind exchange dashboard
+apps/explorer/                 Phase 6   block explorer — not in git; a stray empty directory
+                                          exists locally on some machines and is untracked
 ```
+
+`apps/dashboard/` (Phase 8) is the exception: it exists and is committed, but only its auth
+screens and `/api/auth/[action]` route are real. See the Phase 8 row above and
+`packages/sdk-js` in Implemented packages for what is broken about the trading side.
 
 Postgres and Redis are **not** required by anything in this repository. The Phase 3 store is
 intentionally file-backed so that restart recovery can be tested on a machine with no daemon

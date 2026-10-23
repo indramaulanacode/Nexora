@@ -39,11 +39,7 @@ class Sessions implements RefreshSessionRepository {
     return this.sessions.get(hash) ?? null;
   }
 
-  async rotate(
-    oldHash: string,
-    next: RefreshSession,
-    now: number
-  ): Promise<boolean> {
+  async rotate(oldHash: string, next: RefreshSession, now: number): Promise<boolean> {
     const current = this.sessions.get(oldHash);
     if (!current || current.expiresAt <= now) return false;
     this.sessions.delete(oldHash);

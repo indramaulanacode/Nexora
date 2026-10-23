@@ -92,9 +92,11 @@ describe('AuthService', () => {
       audience: 'nexora-api',
       nowSeconds: () => 1_800_000_000
     });
-    await expect(auth.login('missing@example.com', 'a-strong-test-password'))
-      .rejects.toThrow('Invalid email or password');
-    await expect(auth.register('not-an-email', 'a-strong-test-password'))
-      .rejects.toThrow('Invalid email or password');
+    await expect(auth.login('missing@example.com', 'a-strong-test-password')).rejects.toThrow(
+      'Invalid email or password'
+    );
+    await expect(auth.register('not-an-email', 'a-strong-test-password')).rejects.toThrow(
+      'Invalid email or password'
+    );
   });
 });

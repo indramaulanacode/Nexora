@@ -12,7 +12,9 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
 >
 > `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and `NEXORA_CLI_IMPLEMENTATION.md` describe a
 > Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
-> proposals, not a status record. [`NEXORA_PROGRESS_REPORT.md`](NEXORA_PROGRESS_REPORT.md) is.
+> proposals, not a status record. `MIGRATION.md` and `NEXORA_PROGRESS_REPORT.md` once claimed that
+> migration was finished; both are superseded and now say so. **This README and
+> `docs/consensus-limitations.md` are the only status records.**
 
 ## What actually works today (Phases 1–4)
 
@@ -49,7 +51,7 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
   an invalid block **and drops the peer that sent it**. See
   [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md). There is **no fork-choice rule**:
   a peer at the same height with a different head is reported as `syncStalled` and never followed.
-- **216 unit tests** across 13 files, **21 integration tests** across 2 files (storage against real
+- **230 unit tests** across 17 files, **21 integration tests** across 2 files (storage against real
   temporary directories; the network suite against three in-process nodes on real sockets), and
   `npm run smoke`, which runs the whole flow against the compiled packages outside the test runner: two
   nodes reproduce the same genesis, sign and validate transfers, apply two blocks, and reject three
@@ -134,11 +136,15 @@ and `test:network` can claim three of them talked.
 packages/
   shared-types/          all typed structures (no logic, no dependencies)
   config/                environment validation, token units, protocol limits, genesis parsing
+  auth/                  password hashing, access tokens, AuthService, HTTP handlers, SQLite adapter
   blockchain-crypto/     canonical serialization, SHA-256, Merkle, Ed25519, addresses
   blockchain-core/       transaction/block validation, state transitions, chain parameters
   blockchain-storage/    append-only block log, state snapshot, recovery, indexes, write lock
   transaction-engine/    pending pool, block production loop (pure in, no sockets)
   blockchain-network/    ws transport, peer table, sync decisions, NexoraNode
+  sdk-js/                31-line client for the Go mock's endpoints — not usable against a real node
+apps/dashboard/          Next.js auth screens + /api/auth routes; the trading side does not compile
+chain/                   in-memory Go mock; not a Cosmos SDK chain. Read chain/README.md
 tests/unit/              Vitest unit tests (aliased to package sources)
 tests/integration/       Vitest integration tests: real directories, real sockets
 scripts/                 smoke.ts, smoke-persistence.ts, smoke-network.ts, run-node.ts
@@ -146,8 +152,11 @@ docs/                    architecture, hashing, persistence, P2P, consensus limi
 infrastructure/scripts/  phase gate, build clean, dev-data reset helpers
 ```
 
-Later-phase packages (`wallet-sdk`, `exchange-engine`) and `apps/` are **not** scaffolded as empty
-stubs; they are created when a phase actually needs them.
+`packages/wallet-sdk`, `packages/exchange-engine`, `apps/api` and `apps/explorer` are **not**
+scaffolded as empty stubs; they are created when a phase actually needs them. `apps/dashboard`,
+`packages/sdk-js` and `chain/` came from the abandoned Go/Cosmos direction described in
+[`MIGRATION.md`](MIGRATION.md) — they are not part of the build order, and `chain/README.md`
+explains why.
 
 ## Environment variables
 
@@ -192,8 +201,11 @@ Reusable password hashing, JWT validation, the `AuthService`, HTTP handlers, and
   shortening the chain. Both properties are covered by tests that write the damage on purpose.
 - Startup configuration fails fast and names the variable, while secret values are masked in the
   error message.
-- `npm run audit` is part of the verification loop; the current dependency tree reports zero
-  vulnerabilities at `--audit-level=high`.
+- `npm run audit` is part of the verification loop and **currently fails**: the blockchain packages
+  are clean, but `apps/dashboard` sits on the Next.js 14 line, which carries six advisories
+  (including a critical DoS) that are only patched in Next 16.3+, and Tailwind 3.x depends on
+  `braces`, which has no patched release at all. Clearing the gate needs a Next.js major upgrade,
+  a Tailwind 4 migration, or an explicit decision to scope the audit to production dependencies.
 
 ## Reading order for a new contributor
 

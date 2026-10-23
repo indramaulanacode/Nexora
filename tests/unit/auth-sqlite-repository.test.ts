@@ -3,10 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  type NewAuthUser,
-  type RefreshSession
-} from '../../packages/auth/src/index.js';
+import { type NewAuthUser, type RefreshSession } from '../../packages/auth/src/index.js';
 import { SqliteAuthRepositories } from '../../packages/auth/src/sqlite-repository.js';
 
 let directory = '';

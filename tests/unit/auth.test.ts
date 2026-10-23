@@ -50,22 +50,46 @@ describe('JWT access tokens', () => {
 
   it('rejects tampering, wrong secret, issuer, audience and expiry', () => {
     const token = signAccessToken(tokenOptions);
-    expect(() => verifyAccessToken(`${token.slice(0, -1)}x`, {
-      secret, issuer: 'nexora-test', audience: 'nexora-api', nowSeconds: 1_800_000_001
-    })).toThrow(AuthError);
-    expect(() => verifyAccessToken(token, {
-      secret: 'different-test-secret-with-more-than-32-chars',
-      issuer: 'nexora-test', audience: 'nexora-api', nowSeconds: 1_800_000_001
-    })).toThrow(AuthError);
-    expect(() => verifyAccessToken(token, {
-      secret, issuer: 'wrong-issuer', audience: 'nexora-api', nowSeconds: 1_800_000_001
-    })).toThrow(AuthError);
-    expect(() => verifyAccessToken(token, {
-      secret, issuer: 'nexora-test', audience: 'wrong-api', nowSeconds: 1_800_000_001
-    })).toThrow(AuthError);
-    expect(() => verifyAccessToken(token, {
-      secret, issuer: 'nexora-test', audience: 'nexora-api', nowSeconds: 1_800_000_900
-    })).toThrow(AuthError);
+    expect(() =>
+      verifyAccessToken(`${token.slice(0, -1)}x`, {
+        secret,
+        issuer: 'nexora-test',
+        audience: 'nexora-api',
+        nowSeconds: 1_800_000_001
+      })
+    ).toThrow(AuthError);
+    expect(() =>
+      verifyAccessToken(token, {
+        secret: 'different-test-secret-with-more-than-32-chars',
+        issuer: 'nexora-test',
+        audience: 'nexora-api',
+        nowSeconds: 1_800_000_001
+      })
+    ).toThrow(AuthError);
+    expect(() =>
+      verifyAccessToken(token, {
+        secret,
+        issuer: 'wrong-issuer',
+        audience: 'nexora-api',
+        nowSeconds: 1_800_000_001
+      })
+    ).toThrow(AuthError);
+    expect(() =>
+      verifyAccessToken(token, {
+        secret,
+        issuer: 'nexora-test',
+        audience: 'wrong-api',
+        nowSeconds: 1_800_000_001
+      })
+    ).toThrow(AuthError);
+    expect(() =>
+      verifyAccessToken(token, {
+        secret,
+        issuer: 'nexora-test',
+        audience: 'nexora-api',
+        nowSeconds: 1_800_000_900
+      })
+    ).toThrow(AuthError);
   });
 
   it('rejects weak secrets and token lifetimes longer than one hour', () => {

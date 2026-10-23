@@ -20,7 +20,9 @@
       "default": "./dist/sqlite-repository.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json"
   }

@@ -37,3 +37,7 @@ secrets/
 # Framework caches
 .next/
 .turbo/
+
+# Go build output. chain/nexorad (8.9 MB Mach-O) was committed by mistake; run
+# `git rm --cached chain/nexorad` once to untrack it. See chain/README.md.
+chain/nexorad

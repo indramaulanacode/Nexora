@@ -41,6 +41,14 @@ export default tseslint.config(
     }
   },
   {
+    files: ['packages/auth/src/sqlite-repository.ts', 'tests/unit/auth-*.test.ts'],
+    rules: {
+      // node:sqlite is synchronous. These methods are async only to satisfy the
+      // Promise-based repository interfaces the auth service is written against.
+      '@typescript-eslint/require-await': 'off'
+    }
+  },
+  {
     files: ['scripts/**/*.ts'],
     rules: {
       // The smoke run is a console report; printing progress is its whole purpose.
