@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { AuthService } from '../../../../../../packages/auth/src/index.js';
-import { createAuthHttpHandlers } from '../../../../../../packages/auth/src/http.js';
-import { SqliteAuthRepositories } from '../../../../../../packages/auth/src/sqlite-repository.js';
+import { AuthService } from '@nexora/auth';
+import { createAuthHttpHandlers } from '@nexora/auth/http';
+import { SqliteAuthRepositories } from '@nexora/auth/sqlite-repository';
 
 export const config = {
   api: { bodyParser: { sizeLimit: '8kb' } }
