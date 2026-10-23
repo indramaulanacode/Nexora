@@ -12,7 +12,7 @@ fail() {
 }
 
 command -v git >/dev/null 2>&1 || fail "git is required."
-command -v go >/dev/null 2>&1 || fail "Go is required. Install the Go version documented by Ignite CLI v30."
+command -v go >/dev/null 2>&1 || fail "Go is required. Use Go 1.26.5 for the pinned CI toolchain."
 command -v ignite >/dev/null 2>&1 || fail "Ignite CLI is missing. Install the pinned version with: curl -sSf https://get.ignite.com/cli@v29.10.1! | bash"
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "Run this script from inside a Nexora Git checkout."
