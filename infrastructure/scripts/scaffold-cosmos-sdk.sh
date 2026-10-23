@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Reproducible Phase 1 bootstrap. This generates a separate SDK application and
-# deliberately leaves the legacy TypeScript prototype and chain/ simulation intact.
+# Reproducible Phase 1 bootstrap. This generates a separate Cosmos SDK app and
+# the initial exchange module/message APIs, without changing the existing prototype.
 readonly EXPECTED_IGNITE_VERSION="v29.10.1"
 readonly MODULE_PATH="github.com/indramaulanacode/nexora"
 
