@@ -142,8 +142,9 @@ packages/
   blockchain-storage/    append-only block log, state snapshot, recovery, indexes, write lock
   transaction-engine/    pending pool, block production loop (pure in, no sockets)
   blockchain-network/    ws transport, peer table, sync decisions, NexoraNode
-  sdk-js/                31-line client for the Go mock's endpoints — not usable against a real node
-apps/dashboard/          Next.js auth screens + /api/auth routes; the trading side does not compile
+  sdk-js/                33-line client for the Go mock's endpoints — not usable against a real node
+apps/dashboard/          Next.js 16 auth screens + /api/auth routes; the trading UI builds but calls
+                         endpoints no real node serves
 chain/                   in-memory Go mock; not a Cosmos SDK chain. Read chain/README.md
 tests/unit/              Vitest unit tests (aliased to package sources)
 tests/integration/       Vitest integration tests: real directories, real sockets
@@ -201,11 +202,11 @@ Reusable password hashing, JWT validation, the `AuthService`, HTTP handlers, and
   shortening the chain. Both properties are covered by tests that write the damage on purpose.
 - Startup configuration fails fast and names the variable, while secret values are masked in the
   error message.
-- `npm run audit` is part of the verification loop and **currently fails**: the blockchain packages
-  are clean, but `apps/dashboard` sits on the Next.js 14 line, which carries six advisories
-  (including a critical DoS) that are only patched in Next 16.3+, and Tailwind 3.x depends on
-  `braces`, which has no patched release at all. Clearing the gate needs a Next.js major upgrade,
-  a Tailwind 4 migration, or an explicit decision to scope the audit to production dependencies.
+- `npm run audit` is part of the verification loop and **passes with zero advisories**. It used to be
+  red on `apps/dashboard` alone: the Next.js 14 line carried six advisories (including a critical DoS)
+  fixed only in Next 16.3+, and Tailwind 3.x pulled in `braces`, which has no patched release. Both
+  are gone because the dashboard now runs Next 16 and Tailwind 4 — the gate was not narrowed to
+  production dependencies.
 
 ## Reading order for a new contributor
 
