@@ -42,7 +42,7 @@ The generated source is intentionally separate from `chain/`. Do not replace or 
 
 The workflow `.github/workflows/cosmos-sdk-scaffold.yml` runs the bootstrap on pull requests that change the migration bootstrap and can also be run manually. On success, it uploads the generated SDK scaffold as a short-retention artifact for review.
 
-The artifact is a freshly generated clean SDK application, not yet the Nexora exchange chain. The exchange module, bank escrow, deterministic order matching, chain-specific genesis, key management, testnet, and production hardening are later migration phases.
+The artifact is a generated Cosmos SDK app with an initial exchange module and transaction-message boilerplate. It is not yet a working exchange: order validation, persistent order book, deterministic matching, bank escrow/settlement, chain-specific genesis review, key management, multi-validator testnet, and production hardening remain later migration phases.
 
 ## Acceptance criteria
 
