@@ -48,8 +48,9 @@ The artifact is a generated Cosmos SDK app with an initial exchange module and t
 
 Phase 1 can be marked complete only when all of these are true on the same commit:
 
-- Ignite reports exactly `v30.0.0`.
-- The generated `chain-sdk/go.mod` uses Cosmos SDK `v0.55.0`.
+- Ignite reports exactly `v29.10.1`.
+- The generated `chain-sdk/go.mod` uses Cosmos SDK `v0.53.6`.
+- The generated module registers `x/exchange` and includes the `MsgPlaceOrder` and `MsgCancelOrder` message-server boilerplate.
 - `go mod tidy`, `go test ./...`, and `go build ./...` succeed.
 - A developer initializes and starts the generated node locally and verifies that CometBFT commits blocks.
 - The generated source and dependency checksums are reviewed and committed; the build artifact alone is not the source of record.
