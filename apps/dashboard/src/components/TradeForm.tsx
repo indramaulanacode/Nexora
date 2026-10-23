@@ -2,34 +2,44 @@ import React, { useState } from 'react';
 import { NexoraClient } from '@nexora/sdk-js';
 import type { MsgPlaceOrder } from '@nexora/sdk-js';
 
-const client = new NexoraClient('http://localhost:8080');
+const client = new NexoraClient('');
 
-export default function TradeForm() {
+export default function TradeForm({ walletAddress }: { walletAddress: string | null }) {
   const [price, setPrice] = useState('100');
   const [amount, setAmount] = useState('1');
   const [isBuy, setIsBuy] = useState(true);
   const [status, setStatus] = useState('');
 
   const handleTrade = async () => {
+    if (!walletAddress) {
+      setStatus('Connect the demo wallet before submitting an order.');
+      return;
+    }
+
     setStatus('Processing...');
     try {
       const response = await client.placeOrder({
-        creator: 'User_Dashboard',
+        creator: walletAddress,
         symbol: 'NEX/USDT',
         price: parseFloat(price),
         amount: parseFloat(amount),
         isBuy: isBuy
       });
-      setStatus(`Success! Order ID: ${response.orderId}`);
+      setStatus(`Demo order added to the local book: ${response.orderId}`);
       setTimeout(() => setStatus(''), 5000);
     } catch (e) {
-      setStatus('Error placing order');
+      setStatus('Could not submit the demo order. Check that the dashboard server is running.');
     }
   };
 
   return (
     <div className="trading-card">
-      <h3 className="text-lg font-bold mb-4 text-nexora-text">Place Order</h3>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="text-lg font-bold text-nexora-text">Place Demo Order</h3>
+        <span className="rounded bg-amber-400/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+          Local only
+        </span>
+      </div>
 
       <div className="flex gap-2 mb-4">
         <button
@@ -67,10 +77,16 @@ export default function TradeForm() {
         </div>
         <button
           onClick={handleTrade}
-          className={`w-full py-3 rounded font-bold text-black transition-all ${isBuy ? 'bg-green-500 hover:bg-green-400' : 'bg-red-500 hover:bg-red-400'}`}
+          disabled={!walletAddress}
+          className={`w-full rounded py-3 font-bold text-black transition-all disabled:cursor-not-allowed disabled:opacity-50 ${isBuy ? 'bg-green-500 hover:bg-green-400' : 'bg-red-500 hover:bg-red-400'}`}
         >
           {isBuy ? 'Buy NEX' : 'Sell NEX'}
         </button>
+        {!walletAddress && (
+          <p className="text-center text-xs text-nexora-muted">
+            Connect the local demo wallet to submit a simulated order.
+          </p>
+        )}
         {status && <p className="text-center text-sm text-nexora-muted mt-2">{status}</p>}
       </div>
     </div>
