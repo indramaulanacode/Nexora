@@ -1,6 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Tailwind 4 reads design tokens from CSS; the JavaScript config is gone. */
+@theme {
+  --color-nexora-bg: #0a0b0d;
+  --color-nexora-card: #16181c;
+  --color-nexora-primary: #00ffcc;
+  --color-nexora-secondary: #7000ff;
+  --color-nexora-accent: #ff0055;
+  --color-nexora-text: #eaecef;
+  --color-nexora-muted: #848e9c;
+}
 
 body {
   background-color: #0a0b0d;
@@ -9,5 +18,5 @@ body {
 }
 
 .trading-card {
-  @apply bg-[#16181c] border border-gray-800 rounded-lg p-4;
+  @apply bg-nexora-card border border-gray-800 rounded-lg p-4;
 }

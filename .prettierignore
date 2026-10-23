@@ -5,3 +5,5 @@ coverage
 .nexora-data.*
 package-lock.json
 docs/**/generated
+.next
+next-env.d.ts
