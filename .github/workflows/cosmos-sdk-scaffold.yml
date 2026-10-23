@@ -1,0 +1,54 @@
+name: Cosmos SDK scaffold
+
+on:
+  push:
+    branches:
+      - 'migration/cosmos-sdk-phase-1'
+    paths:
+      - 'infrastructure/scripts/scaffold-cosmos-sdk.sh'
+      - 'docs/cosmos-sdk-scaffold.md'
+      - 'MIGRATION.md'
+      - '.github/workflows/cosmos-sdk-scaffold.yml'
+  pull_request:
+    paths:
+      - 'infrastructure/scripts/scaffold-cosmos-sdk.sh'
+      - 'docs/cosmos-sdk-scaffold.md'
+      - 'MIGRATION.md'
+      - '.github/workflows/cosmos-sdk-scaffold.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold-and-verify:
+    name: Generate and verify pinned SDK scaffold
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Go toolchain
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+
+      - name: Install pinned Ignite CLI
+        shell: bash
+        run: |
+          curl -sSf https://get.ignite.com/cli@v29.10.1! | bash
+          ignite version
+
+      - name: Generate, test, and build Cosmos SDK scaffold
+        shell: bash
+        run: bash infrastructure/scripts/scaffold-cosmos-sdk.sh
+
+      - name: Upload generated scaffold for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-cosmos-sdk-scaffold-${{ github.sha }}
+          path: chain-sdk/
+          if-no-files-found: error
+          retention-days: 7

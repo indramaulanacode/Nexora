@@ -12,8 +12,11 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
 >
 > `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and `NEXORA_CLI_IMPLEMENTATION.md` describe a
 > Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
-> proposals, not a status record. `MIGRATION.md` and `NEXORA_PROGRESS_REPORT.md` once claimed that
-> migration was finished; both are superseded and now say so. **This README and
+> proposals, not a status record. [`MIGRATION.md`](MIGRATION.md) tracks the staged Cosmos
+> SDK/CometBFT migration and its acceptance gates: the pinned Phase 1 bootstrap in
+> `infrastructure/scripts/scaffold-cosmos-sdk.sh` is verified in CI, but no generated chain has ever
+> been committed, so it records a toolchain, not a completed migration.
+> `NEXORA_PROGRESS_REPORT.md` is superseded and says so. **This README and
 > `docs/consensus-limitations.md` are the only status records.**
 
 ## What actually works today (Phases 1–4)
