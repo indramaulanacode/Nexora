@@ -41,7 +41,7 @@ No mainnet cutover, live validator network, account-state importer, wallet compa
 
 The existing `chain/nexorad` binary must not be used as a substitute for building the source. Before removing it, verify whether any release or developer workflow depends on it; generated binaries generally belong in release artifacts, not source control.
 
-## Phase 1 — Toolchain and clean SDK scaffold
+## Phase 1 — Toolchain and initial SDK scaffold
 
 **Status: not verified; do not proceed to Phase 2 until the scaffold runs.**
 
