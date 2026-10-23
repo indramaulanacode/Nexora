@@ -34,7 +34,7 @@ From inside the Nexora checkout, run:
 bash infrastructure/scripts/scaffold-cosmos-sdk.sh
 ```
 
-The script refuses to overwrite an existing `chain-sdk/` directory, verifies the Ignite version, generates a new app with address prefix `nex`, checks for SDK `v0.55.0`, runs `go mod tidy`, and executes `go test ./...` and `go build ./...`. It removes only the generated app's nested `.git` metadata so the app remains inside Nexora's monorepo.
+The script refuses to overwrite an existing `chain-sdk/` directory, verifies the Ignite version, generates a new app with address prefix `nex`, checks for SDK `v0.53.6`, runs `go mod tidy`, and executes `go test ./...` and `go build ./...`. It removes only the generated app's nested `.git` metadata so the app remains inside Nexora's monorepo.
 
 The generated source is intentionally separate from `chain/`. Do not replace or delete the existing TypeScript development chain or the Go simulation during Phase 1.
 
