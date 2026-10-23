@@ -80,7 +80,9 @@ function cleanTokenResponse(
 ): { body: unknown; accessToken: string; refreshToken: string } | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
   const value = body as JsonObject;
-  if (typeof value.accessToken !== 'string' || typeof value.refreshToken !== 'string') return null;
+  if (typeof value['accessToken'] !== 'string' || typeof value['refreshToken'] !== 'string') {
+    return null;
+  }
 
   const { accessToken, refreshToken, ...safeBody } = value;
   return { body: safeBody, accessToken, refreshToken };
@@ -93,7 +95,7 @@ export default async function authApi(
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('X-Content-Type-Options', 'nosniff');
 
-  const action = request.query.action;
+  const action = request.query['action'];
   if (
     typeof action !== 'string' ||
     !['register', 'login', 'refresh', 'logout', 'me'].includes(action)
@@ -132,8 +134,8 @@ export default async function authApi(
     }
   }
 
-  const jwtSecret = process.env.JWT_SECRET;
-  const databasePath = process.env.NEXORA_AUTH_DB_PATH;
+  const jwtSecret = process.env['JWT_SECRET'];
+  const databasePath = process.env['NEXORA_AUTH_DB_PATH'];
   if (!jwtSecret || jwtSecret.length < 32 || !databasePath) {
     sendError(response, 503, 'Authentication is not configured');
     return;
@@ -146,8 +148,8 @@ export default async function authApi(
       users: repositories,
       sessions: repositories,
       jwtSecret,
-      issuer: process.env.NEXORA_AUTH_ISSUER || 'nexora-auth',
-      audience: process.env.NEXORA_AUTH_AUDIENCE || 'nexora-dashboard'
+      issuer: process.env['NEXORA_AUTH_ISSUER'] || 'nexora-auth',
+      audience: process.env['NEXORA_AUTH_AUDIENCE'] || 'nexora-dashboard'
     });
 
     let body: unknown = request.body;
@@ -158,7 +160,7 @@ export default async function authApi(
     const headers: Record<string, string | undefined> = {};
     const accessCookie = request.cookies[ACCESS_COOKIE];
     if (action === 'me' && accessCookie) {
-      headers.authorization = 'Bearer ' + accessCookie;
+      headers['authorization'] = 'Bearer ' + accessCookie;
     }
 
     const handler = createAuthHttpHandlers(auth);
