@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 # Reproducible Phase 1 bootstrap. This generates a separate SDK application and
 # deliberately leaves the legacy TypeScript prototype and chain/ simulation intact.
-readonly EXPECTED_IGNITE_VERSION="v30.0.0"
+readonly EXPECTED_IGNITE_VERSION="v29.10.1"
 readonly MODULE_PATH="github.com/indramaulanacode/nexora/chain-sdk"
 
 fail() {
