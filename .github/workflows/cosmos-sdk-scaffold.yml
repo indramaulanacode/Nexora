@@ -1,6 +1,14 @@
 name: Cosmos SDK scaffold
 
 on:
+  push:
+    branches:
+      - "migration/cosmos-sdk-phase-1"
+    paths:
+      - "infrastructure/scripts/scaffold-cosmos-sdk.sh"
+      - "docs/cosmos-sdk-scaffold.md"
+      - "MIGRATION.md"
+      - ".github/workflows/cosmos-sdk-scaffold.yml"
   pull_request:
     paths:
       - "infrastructure/scripts/scaffold-cosmos-sdk.sh"
