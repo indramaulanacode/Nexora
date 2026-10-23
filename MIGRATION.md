@@ -79,13 +79,17 @@ The dedicated [Cosmos SDK scaffold workflow](.github/workflows/cosmos-sdk-scaffo
 
 ## Phase 2 — Protobuf and transaction API
 
-- Define versioned SDK-compatible `MsgPlaceOrder` and `MsgCancelOrder` protobuf messages, query types, events and errors.
-- Generate code with the pinned tooling and commit generated sources.
-- Ensure each state-changing message has a verified signer and validates symbol, denom, price, quantity, order ID and size limits.
-- Use canonical integer/fixed-point units with documented precision and rounding rules. Reject zero, negative, overflowed, malformed or excessive values.
-- Add unit tests for message validation, signer validation, serialization compatibility and invalid transactions.
+**Status: initial code-generation commands are included in the bootstrap; generated output is not yet verified.**
 
-**Gate:** generated code is reproducible, the SDK recognizes the messages, and negative-input tests pass.
+- The bootstrap scaffolds `x/exchange`, declares `bank` as a module dependency, and generates the `MsgPlaceOrder` and `MsgCancelOrder` message-server boilerplate. It uses string fields for price and quantity at the wire boundary so the implementation can enforce canonical integer units without floating-point conversion.
+- Review the generated versioned protobuf definitions, SDK message services, CLI commands and signer fields. Commit generated sources only after the scaffold build passes and output has been inspected.
+- Implement explicit validation: accepted symbols and denoms, only `buy`/`sell` sides, canonical positive integer price/quantity strings, maximum order sizes, ID ownership, and message/body limits.
+- Add persistent-order-book query types and deterministic order/trade events.
+- Ensure each state-changing message has a verified signer and validates symbol, denom, price, quantity, order ID and size limits.
+- Define canonical integer/fixed-point units, quote/base scaling, fee rounding and overflow behavior. Never use floating-point values for consensus state or matching.
+- Add unit tests for message validation, signer/ownership validation, serialization compatibility and invalid transactions.
+
+**Gate:** generated code is reproducible, the SDK recognizes the messages, invalid messages are rejected, and the tests pass. Message scaffolding alone does not implement order matching or fund settlement.
 
 ## Phase 3 — Deterministic exchange keeper and matching engine
 
