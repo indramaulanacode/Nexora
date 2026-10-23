@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { ArrowRight, ArrowUpRight, CandlestickChart, Globe, ShieldCheck, Sparkles } from 'lucide-react';
 
 type Mode = 'login' | 'register';
 
@@ -17,7 +18,6 @@ export default function LoginPage() {
     event.preventDefault();
     setPending(true);
     setError('');
-
     try {
       const response = await fetch('/api/auth/' + mode, {
         method: 'POST',
@@ -26,7 +26,6 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password })
       });
       const body = (await response.json()) as { error?: string };
-
       if (!response.ok) {
         setError(body.error || 'Unable to authenticate. Please try again.');
         return;
@@ -40,113 +39,40 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-nexora-bg text-nexora-text flex items-center justify-center px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-gray-800 bg-nexora-card p-8 shadow-xl">
-        <Link href="/" className="text-sm text-nexora-muted hover:text-nexora-primary">
-          ← Back to Nexora
-        </Link>
-
-        <div className="mt-6 mb-8">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-nexora-primary text-xl font-bold text-black">
-            N
+    <main className="login-page">
+      <section className="login-panel">
+        <Link href="/" className="login-brand"><span className="brand-mark">N<i /></span><span className="brand-name">nexora<span>.</span></span></Link>
+        <div className="login-content">
+          <div className="eyebrow">NEXORA EXCHANGE · LOCAL PREVIEW</div>
+          <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="login-intro">{mode === 'login' ? 'Sign in to your Nexora development workspace.' : 'Create a test account for the Nexora prototype.'}</p>
+          <div className="login-tabs" role="tablist" aria-label="Authentication method">
+            <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'login-tab-active' : ''} onClick={() => { setMode('login'); setError(''); }}>Sign in</button>
+            <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'login-tab-active' : ''} onClick={() => { setMode('register'); setError(''); }}>Create account</button>
           </div>
-          <p className="text-xs uppercase tracking-[0.25em] text-nexora-primary">
-            Nexora Exchange · Local development
-          </p>
-          <h1 className="mt-2 text-3xl font-bold">
-            {mode === 'login' ? 'Welcome back' : 'Create an account'}
-          </h1>
-          <p className="mt-2 text-sm text-nexora-muted">
-            {mode === 'login'
-              ? 'Sign in to your Nexora development account.'
-              : 'Create a test account for the Nexora prototype.'}
-          </p>
+          <form onSubmit={submit} className="login-form">
+            <label htmlFor="login-email">Email address</label>
+            <input id="login-email" type="email" name="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+            <div className="password-label"><label htmlFor="login-password">Password</label>{mode === 'register' ? <span>At least 12 characters</span> : null}</div>
+            <input id="login-password" type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 12 : 1} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === 'register' ? 'Create a strong password' : 'Enter your password'} />
+            {error ? <p role="alert" className="login-error">{error}</p> : null}
+            <button type="submit" disabled={pending} className="login-submit">{pending ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={16} /></button>
+          </form>
+          <div className="login-security"><ShieldCheck size={15} /><span>Session cookies are HttpOnly and are not exposed to browser JavaScript.</span></div>
+          <p className="login-warning">Development prototype only. Do not reuse another service’s password or deposit real funds.</p>
         </div>
-
-        <div className="mb-6 grid grid-cols-2 gap-2 rounded-lg bg-black/20 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
-            className={
-              'rounded-md px-3 py-2 text-sm ' +
-              (mode === 'login' ? 'bg-gray-700 text-white' : 'text-nexora-muted')
-            }
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
-            className={
-              'rounded-md px-3 py-2 text-sm ' +
-              (mode === 'register' ? 'bg-gray-700 text-white' : 'text-nexora-muted')
-            }
-          >
-            Register
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="space-y-5">
-          <label className="block text-sm font-medium">
-            Email
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              maxLength={254}
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-gray-700 bg-black/20 px-3 py-3 outline-none focus:border-nexora-primary"
-              placeholder="you@example.com"
-            />
-          </label>
-
-          <label className="block text-sm font-medium">
-            Password
-            <input
-              type="password"
-              name="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              minLength={mode === 'register' ? 12 : 1}
-              maxLength={128}
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-gray-700 bg-black/20 px-3 py-3 outline-none focus:border-nexora-primary"
-              placeholder={mode === 'register' ? 'At least 12 characters' : 'Your password'}
-            />
-          </label>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-red-900 bg-red-950/30 p-3 text-sm text-red-300"
-            >
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-lg bg-nexora-primary px-4 py-3 font-semibold text-black transition-opacity disabled:cursor-wait disabled:opacity-60"
-          >
-            {pending ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-xs leading-5 text-nexora-muted">
-          This is a development prototype. Do not use a password from another service or deposit
-          real funds. Session cookies are HttpOnly and are not exposed to browser JavaScript.
-        </p>
+        <div className="login-copyright">© 2026 Nexora · Local development environment</div>
       </section>
+      <aside className="login-visual">
+        <div className="login-visual-top"><span><i className="status-dot" /> NEXORA TEST ENVIRONMENT</span><span>PREVIEW · 0.1.0</span></div>
+        <div className="login-art">
+          <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-core"><span>N</span><i /></div>
+          <div className="art-node node-one"><CandlestickChart size={17} /></div><div className="art-node node-two"><Globe size={17} /></div><div className="art-node node-three"><Sparkles size={17} /></div>
+          <div className="art-line art-line-one" /><div className="art-line art-line-two" /><div className="art-line art-line-three" />
+        </div>
+        <div className="login-visual-copy"><span className="eyebrow">A NEW KIND OF EXCHANGE</span><h2>Explore the next layer of digital assets.</h2><p>Markets, wallets and chain data come together in one development workspace.</p><Link href="/" className="visual-link">Discover Nexora <ArrowUpRight size={15} /></Link></div>
+        <div className="visual-disclaimer"><span><i className="status-dot" /> Development preview</span><span>All values shown are illustrative</span></div>
+      </aside>
     </main>
   );
 }

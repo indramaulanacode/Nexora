@@ -69,23 +69,19 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (checking) {
     return (
-      <main className="min-h-screen bg-nexora-bg text-nexora-muted flex items-center justify-center">
-        Checking your Nexora session…
-      </main>
+      <main className="session-check"><span className="loading-pulse" /> Checking your Nexora session…</main>
     );
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between border-b border-gray-800 bg-nexora-bg px-6 py-3 text-sm">
-        <span className="text-nexora-muted">
-          Signed in as <strong className="text-nexora-text">{email}</strong>
-        </span>
+      <div className="session-strip">
+        <span><i className="status-dot" /> Development session <strong>{email}</strong></span>
         <button
           type="button"
           onClick={signOut}
           disabled={signingOut}
-          className="rounded-lg border border-gray-700 px-3 py-2 hover:border-nexora-primary disabled:opacity-60"
+          className="session-signout"
         >
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
