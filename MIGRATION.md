@@ -45,44 +45,37 @@ The existing `chain/nexorad` binary must not be used as a substitute for buildin
 
 **Status: not verified; do not proceed to Phase 2 until the scaffold runs.**
 
-### Required tools
+### Selected stable toolchain
 
-Install these locally and record the exact versions in the migration PR:
+The repository now includes a reproducible bootstrap entry point in [`infrastructure/scripts/scaffold-cosmos-sdk.sh`](infrastructure/scripts/scaffold-cosmos-sdk.sh) with details in [`docs/cosmos-sdk-scaffold.md`](docs/cosmos-sdk-scaffold.md). It pins the latest published stable Ignite release verified for this change, rather than depending on a nightly CLI:
 
-- Go version supported by the selected Cosmos SDK release.
-- Ignite CLI at a pinned version (if used to scaffold the app).
-- Protocol Buffers compiler (`protoc`) and a pinned protobuf code-generation tool such as Buf.
-- Git, Make, and the standard build tools required by the chosen Go dependencies.
+- Ignite CLI: `v29.10.1`
+- Cosmos SDK: `v0.53.6`
+- IBC-Go: `v10.4.0`
+- CometBFT: `v0.38.21`
+- CI Go toolchain: `1.26.5`
 
-Record the output of:
+This version line uses `ignite scaffold chain`. Ignite v30 documentation changes the command namespace to `ignite cosmos scaffold chain`, but that newer toolchain is not selected until its stable tagged release is verified. These components must not be mixed across SDK release lines.
+
+Install the pinned Ignite CLI via its official installer and verify the environment:
 
 ```bash
+curl -sSf https://get.ignite.com/cli@v29.10.1! | bash
 go version
 ignite version
-protoc --version
-buf --version
 ```
-
-If a tool is not installed, install it using its official installation documentation and then verify its version. Choose an exact Cosmos SDK release only after checking its release notes and Go baseline; do not combine SDK versions from different release lines. A new scaffold should be generated in a clean temporary directory or separate migration branch so the existing prototype remains recoverable.
 
 ### Scaffold and acceptance gate
 
-1. Create a fresh SDK chain scaffold using the pinned Ignite CLI or the official SDK template.
-2. Give it a dedicated module path and the Nexora address prefix; preserve the existing prototype separately until cutover is approved.
-3. Inspect the generated `go.mod`, `go.sum`, application wiring, module registration, genesis initialization and node command. Confirm that the dependencies are the official SDK modules, not local stand-ins.
-4. Build the generated node from source and run its own test suite.
+1. Run `bash infrastructure/scripts/scaffold-cosmos-sdk.sh` from inside the Nexora checkout.
+2. The script refuses to overwrite an existing `chain-sdk/` directory and generates the SDK app at `chain-sdk/` with the Nexora `nex` address prefix. It preserves the existing TypeScript prototype and the Go simulation under `chain/`.
+3. Inspect the generated `go.mod`, `go.sum`, app wiring, module registration, genesis initialization and node command. Confirm that the dependencies are the official SDK modules, not local stand-ins.
+4. Build the generated node from source and run its test suite.
 5. Initialize a fresh local development chain, start the node, and verify that CometBFT produces blocks. Save the exact commands and sanitized output in the PR description.
 
-Suggested checks (adapt only to the command names emitted by the pinned scaffold):
+The dedicated [Cosmos SDK scaffold workflow](.github/workflows/cosmos-sdk-scaffold.yml) runs generation, tests, and build for relevant pull requests and can be manually dispatched. It is designed to upload the generated scaffold as a short-retention artifact for review; this artifact is not a replacement for committing reviewed source code.
 
-```bash
-cd <generated-nexora-sdk-directory>
-go mod tidy
-go test ./...
-go build ./...
-```
-
-**Gate:** Phase 1 is complete only when dependency resolution, tests, build, local genesis initialization, and block production have all been verified. Until that has happened, the custom `chain/app` remains a simulation and must not be described as a production L1.
+**Current validation status:** the workflow has been added, but GitHub Actions runs seen for this repository are returning `startup_failure` with zero jobs. Therefore the bootstrap has not yet been verified in CI or locally in this environment. Do not mark Phase 1 complete until dependency resolution, tests, build, local genesis initialization, and block production have all been verified. Until then, the custom `chain/app` remains a simulation and must not be described as a production L1.
 
 ## Phase 2 — Protobuf and transaction API
 
