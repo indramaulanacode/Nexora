@@ -4,8 +4,13 @@ import AuthGate from '@/components/AuthGate';
 import OrderBook from '@/components/OrderBook';
 import TradeForm from '@/components/TradeForm';
 
-const DEMO_WALLET_ADDRESS = 'nex1a659c2b7d3ae66213d0cbba3c4c371883b825e8a';
-const DEMO_WALLET_SESSION_KEY = 'nexora-demo-wallet';
+const DEV_WALLET_SESSION_KEY = 'nexora-demo-wallet';
+const DEV_WALLETS = [
+  { id: 'trader-1', name: 'Trader 1', address: 'nex1a659c2b7d3ae66213d0cbba3c4c371883b825e8a' },
+  { id: 'trader-2', name: 'Trader 2', address: 'nex1a9929f6d81d92add22c3f550ffccb89f72d9bdfd' }
+] as const;
+
+type DevWallet = (typeof DEV_WALLETS)[number];
 
 const recentDemoTrades = [
   { id: 'demo-tx-1', side: 'BUY', price: '99.90', amount: '0.40', color: 'text-green-400' },
@@ -14,23 +19,24 @@ const recentDemoTrades = [
 ];
 
 export default function TradingDashboard() {
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [wallet, setWallet] = useState<DevWallet | null>(null);
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (window.sessionStorage.getItem(DEMO_WALLET_SESSION_KEY) === 'trader-1') {
-      setWalletAddress(DEMO_WALLET_ADDRESS);
-    }
+    const savedWalletId = window.sessionStorage.getItem(DEV_WALLET_SESSION_KEY);
+    setWallet(DEV_WALLETS.find((candidate) => candidate.id === savedWalletId) ?? null);
   }, []);
 
-  function toggleDemoWallet() {
-    if (walletAddress) {
-      window.sessionStorage.removeItem(DEMO_WALLET_SESSION_KEY);
-      setWalletAddress(null);
-      return;
-    }
+  function selectDevWallet(selectedWallet: DevWallet) {
+    window.sessionStorage.setItem(DEV_WALLET_SESSION_KEY, selectedWallet.id);
+    setWallet(selectedWallet);
+    setWalletMenuOpen(false);
+  }
 
-    window.sessionStorage.setItem(DEMO_WALLET_SESSION_KEY, 'trader-1');
-    setWalletAddress(DEMO_WALLET_ADDRESS);
+  function disconnectDevWallet() {
+    window.sessionStorage.removeItem(DEV_WALLET_SESSION_KEY);
+    setWallet(null);
+    setWalletMenuOpen(false);
   }
 
   return (
@@ -48,31 +54,67 @@ export default function TradingDashboard() {
               Local simulation · test data
             </span>
           </div>
-          {walletAddress ? (
-            <div className="flex items-center gap-3 rounded-lg border border-gray-700 bg-nexora-card px-4 py-2">
-              <span className="flex items-center gap-2 text-sm font-medium" aria-live="polite">
-                <Wallet size={18} className="text-nexora-primary" />
-                <span title={walletAddress}>Demo · {walletAddress.slice(0, 10)}…</span>
-              </span>
-              <button
-                type="button"
-                onClick={toggleDemoWallet}
-                className="text-xs text-nexora-muted hover:text-white"
-              >
-                Disconnect
-              </button>
-            </div>
-          ) : (
+          <div className="relative">
             <button
               type="button"
-              onClick={toggleDemoWallet}
-              title="Connect the local public test account. No private key is stored."
+              onClick={() => setWalletMenuOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={walletMenuOpen}
+              aria-controls="dev-wallet-menu"
               className="flex items-center gap-2 rounded-lg border border-gray-700 bg-nexora-card px-4 py-2 transition-all hover:bg-gray-800"
             >
               <Wallet size={18} className="text-nexora-primary" />
-              <span className="text-sm font-medium">Connect demo wallet</span>
+              <span className="text-sm font-medium">
+                {wallet
+                  ? `${wallet.name} · ${wallet.address.slice(0, 10)}…${wallet.address.slice(-4)}`
+                  : 'Connect dev wallet'}
+              </span>
             </button>
-          )}
+            {walletMenuOpen && (
+              <div
+                id="dev-wallet-menu"
+                role="menu"
+                aria-label="Local development wallets"
+                className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-700 bg-nexora-card p-3 shadow-xl"
+              >
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-nexora-muted">
+                  Built-in public test accounts
+                </p>
+                <p className="mb-3 text-xs leading-5 text-amber-300">
+                  Local development only. These identities use publicly derivable test keys and
+                  must never hold real assets.
+                </p>
+                {DEV_WALLETS.map((candidate) => (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={wallet?.id === candidate.id}
+                    onClick={() => selectDevWallet(candidate)}
+                    className="mb-2 block w-full rounded-md border border-gray-800 px-3 py-2 text-left hover:border-nexora-primary"
+                  >
+                    <span className="block text-sm font-medium text-nexora-text">
+                      {candidate.name}
+                      {wallet?.id === candidate.id ? ' · Connected' : ''}
+                    </span>
+                    <span className="mt-1 block break-all font-mono text-[10px] text-nexora-muted">
+                      {candidate.address}
+                    </span>
+                  </button>
+                ))}
+                {wallet && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={disconnectDevWallet}
+                    className="w-full rounded-md px-3 py-2 text-left text-sm text-nexora-muted hover:bg-gray-800 hover:text-white"
+                  >
+                    Disconnect wallet
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </header>
 
         <main className="mx-auto grid max-w-7xl grid-cols-12 gap-6">
@@ -113,7 +155,7 @@ export default function TradingDashboard() {
 
           <div className="col-span-12 space-y-6 lg:col-span-4">
             <OrderBook />
-            <TradeForm walletAddress={walletAddress} />
+            <TradeForm walletAddress={wallet?.address ?? null} />
           </div>
         </main>
       </div>
