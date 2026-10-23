@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Reproducible Phase 1 bootstrap. This generates a separate SDK application and
+# deliberately leaves the legacy TypeScript prototype and chain/ simulation intact.
+readonly EXPECTED_IGNITE_VERSION="v30.0.0"
+readonly MODULE_PATH="github.com/indramaulanaagung/nexora/chain-sdk"
+
+fail() {
+  printf 'ERROR: %s\n' "$*" >&2
+  exit 1
+}
+
+command -v git >/dev/null 2>&1 || fail "git is required."
+command -v go >/dev/null 2>&1 || fail "Go is required. Install the Go version documented by Ignite CLI v30."
+command -v ignite >/dev/null 2>&1 || fail "Ignite CLI is missing. Install the pinned version with: curl -sSf https://get.ignite.com/cli@v30.0.0! | bash"
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "Run this script from inside a Nexora Git checkout."
+target_dir="$repo_root/chain-sdk"
+
+version_output="$(ignite version 2>&1)" || fail "Could not read Ignite CLI version: $version_output"
+if ! grep -Fq "$EXPECTED_IGNITE_VERSION" <<<"$version_output"; then
+  fail "Expected Ignite CLI $EXPECTED_IGNITE_VERSION; detected: $version_output. Install the pinned version before retrying."
+fi
+
+if [[ -e "$target_dir" ]]; then
+  fail "$target_dir already exists. This script will not overwrite an existing scaffold. Back it up and move it elsewhere before retrying."
+fi
+
+printf 'Go toolchain: '
+go version
+printf 'Ignite CLI: %s\n' "$version_output"
+printf 'Scaffolding module %s into %s\n' "$MODULE_PATH" "$target_dir"
+
+cd "$repo_root"
+ignite cosmos scaffold chain "$MODULE_PATH" \
+  --address-prefix nex \
+  --no-module \
+  --path "$repo_root"
+
+[[ -d "$target_dir" ]] || fail "Ignite exited without creating $target_dir."
+[[ -f "$target_dir/go.mod" ]] || fail "Generated scaffold has no go.mod."
+
+# Ignite may initialize a nested Git repository. Nexora is a monorepo; remove
+# only the scaffold's own .git metadata so the generated files belong to the
+# repository's existing root Git repository.
+if [[ -d "$target_dir/.git" ]]; then
+  rm -rf -- "$target_dir/.git"
+fi
+
+grep -Fq 'github.com/cosmos/cosmos-sdk v0.55.0' "$target_dir/go.mod" ||
+  fail "Expected Cosmos SDK v0.55.0 in generated go.mod; inspect the Ignite template/version."
+
+printf '\nResolving generated Go dependencies...\n'
+(
+  cd "$target_dir"
+  go mod tidy
+  printf '\nRunning Go tests...\n'
+  go test ./...
+  printf '\nBuilding the node and packages...\n'
+  go build ./...
+)
+
+printf '\nPhase 1 scaffold checks passed. Review generated source and go.sum before committing.\n'
+printf 'This is a clean SDK scaffold only; the Nexora exchange module and mainnet readiness are not implemented.\n'
