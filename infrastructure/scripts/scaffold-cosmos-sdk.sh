@@ -48,6 +48,7 @@ cd "$repo_root"
 ignite scaffold chain "$MODULE_PATH" \
   --address-prefix nex \
   --no-module \
+  --skip-git \
   --path "$target_dir"
 
 [[ -d "$target_dir" ]] || fail "Ignite exited without creating $target_dir."
