@@ -8,13 +8,13 @@ The bootstrap intentionally uses an exact tool version, not `latest`:
 
 | Component | Version | Reason |
 |---|---|---|
-| Ignite CLI | `v30.0.0` | Its v30 chain template targets the Cosmos SDK v0.55 release line. |
-| Cosmos SDK | `v0.55.0` | Exact SDK version expected by the scaffold guard. |
-| IBC-Go | `v11.2.0` | Version paired by Ignite v30 with SDK v0.55. |
-| CometBFT | `v0.40.0` | Version paired by Ignite v30 with SDK v0.55. |
-| Go | `1.27.3` in CI | Newer than the scaffold template's Go `1.26.5` baseline. |
+| Ignite CLI | `v29.10.1` | Published stable release pinned for reproducible generation. |
+| Cosmos SDK | `v0.53.6` | Exact SDK version expected by the scaffold guard. |
+| IBC-Go | `v10.4.0` | Dependency version in the Ignite v29.10.1 scaffold template. |
+| CometBFT | `v0.38.21` | Dependency version in the Ignite v29.10.1 scaffold template. |
+| Go | `1.26.5` in CI | The scaffold template includes the dependency adjustment for Go 1.26. |
 
-Official compatibility details: [Ignite CLI v30 migration guide](https://docs.ignite.com/migration/v30.0.0), [Ignite CLI releases](https://github.com/ignite/cli/releases), and [Cosmos SDK releases](https://github.com/cosmos/cosmos-sdk/releases).
+The documented Ignite v30 migration currently describes the next SDK line, but v30.0.0 is not used here because the public release list shows v29.10.1 as the latest tagged stable release at the time of this change. References: [Ignite CLI releases](https://github.com/ignite/cli/releases), [v29.10.1 release notes](https://github.com/ignite/cli/releases/tag/v29.10.1), [Cosmos SDK v0.53.6 module](https://pkg.go.dev/github.com/cosmos/cosmos-sdk@v0.53.6).
 
 ## Run locally
 
