@@ -68,8 +68,8 @@ ignite version
 ### Scaffold and acceptance gate
 
 1. Run `bash infrastructure/scripts/scaffold-cosmos-sdk.sh` from inside the Nexora checkout.
-2. The script refuses to overwrite an existing `chain-sdk/` directory and generates the SDK app at `chain-sdk/` with the Nexora `nex` address prefix. It preserves the existing TypeScript prototype and the Go simulation under `chain/`.
-3. Inspect the generated `go.mod`, `go.sum`, app wiring, module registration, genesis initialization and node command. Confirm that the dependencies are the official SDK modules, not local stand-ins.
+2. The script refuses to overwrite an existing `chain-sdk/` directory and generates the SDK app at `chain-sdk/` with the Nexora `nex` address prefix. It preserves the existing TypeScript prototype and the Go simulation under `chain/`. The script also scaffolds `x/exchange` and the initial `MsgPlaceOrder`/`MsgCancelOrder` message servers.
+3. Inspect the generated `go.mod`, `go.sum`, app wiring, module registration, protobuf types, genesis initialization and node command. Confirm that the dependencies are the official SDK modules, not local stand-ins.
 4. Build the generated node from source and run its test suite.
 5. Initialize a fresh local development chain, start the node, and verify that CometBFT produces blocks. Save the exact commands and sanitized output in the PR description.
 
