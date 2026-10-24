@@ -54,7 +54,7 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
   an invalid block **and drops the peer that sent it**. See
   [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md). There is **no fork-choice rule**:
   a peer at the same height with a different head is reported as `syncStalled` and never followed.
-- **230 unit tests** across 17 files, **21 integration tests** across 2 files (storage against real
+- **231 unit tests** across 17 files, **21 integration tests** across 2 files (storage against real
   temporary directories; the network suite against three in-process nodes on real sockets), and
   `npm run smoke`, which runs the whole flow against the compiled packages outside the test runner: two
   nodes reproduce the same genesis, sign and validate transfers, apply two blocks, and reject three
