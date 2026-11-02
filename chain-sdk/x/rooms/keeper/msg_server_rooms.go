@@ -54,11 +54,20 @@ func (m msgServer) GrantRole(ctx context.Context, req *types.MsgGrantRole) (*typ
  if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  if err := types.ValidateRole(req.Role); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
- if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
+ actorIsOwner := req.Creator == room.Owner
+ actorIsAdmin := hasRole(room, req.Creator, "admin")
+ if !actorIsOwner && !actorIsAdmin { return nil, types.ErrUnauthorized }
+ if actorIsAdmin && req.Role == "admin" { return nil, types.ErrUnauthorized }
  if _, err := m.addressCodec.StringToBytes(req.Member); err != nil { return nil, errors.Wrap(types.ErrInvalidRequest, "invalid member address") }
- i := memberIndex(room, req.Member); if i < 0 { return nil, types.ErrMemberNotFound }
  if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
- room.Members[i].Role = req.Role; if err := bumpRevision(&room); err != nil { return nil, err }
+ i := memberIndex(room, req.Member)
+ if i < 0 {
+  room.Members = append(room.Members, types.RoomMember{Address:req.Member, Role:req.Role, JoinedHeight:uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())})
+ } else {
+  if actorIsAdmin && room.Members[i].Role == "admin" { return nil, types.ErrUnauthorized }
+  room.Members[i].Role = req.Role
+ }
+ if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgGrantRoleResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
 
@@ -67,9 +76,12 @@ func (m msgServer) RevokeMember(ctx context.Context, req *types.MsgRevokeMember)
  if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  if err := m.validateAddress(req.Member); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
- if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
+ actorIsOwner := req.Creator == room.Owner
+ actorIsAdmin := hasRole(room, req.Creator, "admin")
+ if !actorIsOwner && !actorIsAdmin { return nil, types.ErrUnauthorized }
  if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
  i := memberIndex(room, req.Member); if i < 0 { return nil, types.ErrMemberNotFound }
+ if actorIsAdmin && room.Members[i].Role == "admin" { return nil, types.ErrUnauthorized }
  room.Members = append(room.Members[:i], room.Members[i+1:]...); if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgRevokeMemberResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
