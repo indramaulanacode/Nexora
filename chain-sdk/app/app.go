@@ -47,6 +47,7 @@ import (
 
 	"github.com/indramaulanacode/nexora/docs"
 	exchangemodulekeeper "github.com/indramaulanacode/nexora/x/exchange/keeper"
+	roomsmodulekeeper "github.com/indramaulanacode/nexora/x/rooms/keeper"
 )
 
 const (
@@ -101,6 +102,7 @@ type App struct {
 	// simulation manager
 	sm             *module.SimulationManager
 	ExchangeKeeper exchangemodulekeeper.Keeper
+	RoomsKeeper roomsmodulekeeper.Keeper
 }
 
 func init() {
@@ -181,6 +183,7 @@ func New(
 		&app.CircuitBreakerKeeper,
 		&app.ParamsKeeper,
 		&app.ExchangeKeeper,
+		&app.RoomsKeeper,
 	); err != nil {
 		panic(err)
 	}
