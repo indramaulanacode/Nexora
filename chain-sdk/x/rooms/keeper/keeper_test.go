@@ -1,0 +1,54 @@
+package keeper_test
+
+import (
+ "testing"
+
+ storetypes "cosmossdk.io/store/types"
+ addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
+ "github.com/cosmos/cosmos-sdk/runtime"
+ "github.com/cosmos/cosmos-sdk/testutil"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
+ "github.com/indramaulanacode/nexora/x/rooms/keeper"
+ roomsmod "github.com/indramaulanacode/nexora/x/rooms/module"
+ "github.com/indramaulanacode/nexora/x/rooms/types"
+ "github.com/stretchr/testify/require"
+)
+
+func setup(t *testing.T) (sdk.Context, keeper.Keeper, string, string) {
+ t.Helper()
+ encCfg:=moduletestutil.MakeTestEncodingConfig(roomsmod.AppModule{})
+ addrCodec:=addresscodec.NewBech32Codec(sdk.GetConfig().GetBech32AccountAddrPrefix())
+ key:=storetypes.NewKVStoreKey(types.StoreKey)
+ ctx:=testutil.DefaultContextWithDB(t,key,storetypes.NewTransientStoreKey("rooms_test")).Ctx
+ k:=keeper.NewKeeper(runtime.NewKVStoreService(key),encCfg.Codec,addrCodec)
+ owner:=sdk.AccAddress([]byte("owner-address-0001")).String()
+ member:=sdk.AccAddress([]byte("member-address-01")).String()
+ return ctx,k,owner,member
+}
+
+func TestRoomLifecycleAndAnchor(t *testing.T) {
+ ctx,k,owner,member:=setup(t)
+ msg:=keeper.NewMsgServerImpl(k)
+ created,err:=msg.CreateRoom(ctx,&types.MsgCreateRoom{Creator:owner,RoomId:"room_001"})
+ require.NoError(t,err); require.Equal(t,"room_001",created.RoomId)
+ _,err=msg.JoinRoom(ctx,&types.MsgJoinRoom{Creator:member,RoomId:"room_001"})
+ require.NoError(t,err)
+ _,err=msg.GrantRole(ctx,&types.MsgGrantRole{Creator:owner,RoomId:"room_001",Member:member,Role:"editor"})
+ require.NoError(t,err)
+ _,err=msg.AnchorContent(ctx,&types.MsgAnchorContent{Creator:member,RoomId:"room_001",Revision:4,ContentHash:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",ContentType:"document"})
+ require.NoError(t,err)
+ room,err:=k.Rooms.Get(ctx,"room_001")
+ require.NoError(t,err); require.Equal(t,uint64(4),room.Revision)
+ anchors,err:=k.Anchors.Get(ctx,"room_001/00000000000000000004")
+ require.NoError(t,err); require.Equal(t,member,anchors.Submitter)
+}
+
+func TestOwnerCannotLeaveOrLoseOwnerRole(t *testing.T) {
+ ctx,k,owner,member:=setup(t)
+ msg:=keeper.NewMsgServerImpl(k)
+ _,err:=msg.CreateRoom(ctx,&types.MsgCreateRoom{Creator:owner,RoomId:"room_002"}); require.NoError(t,err)
+ _,err=msg.LeaveRoom(ctx,&types.MsgLeaveRoom{Creator:owner,RoomId:"room_002"}); require.ErrorIs(t,err,types.ErrOwnerOperation)
+ _,err=msg.GrantRole(ctx,&types.MsgGrantRole{Creator:owner,RoomId:"room_002",Member:owner,Role:"editor"}); require.ErrorIs(t,err,types.ErrOwnerOperation)
+ _,err=msg.JoinRoom(ctx,&types.MsgJoinRoom{Creator:member,RoomId:"room_002"}); require.NoError(t,err)
+}
