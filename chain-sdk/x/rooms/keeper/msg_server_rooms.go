@@ -54,6 +54,7 @@ func (m msgServer) GrantRole(ctx context.Context, req *types.MsgGrantRole) (*typ
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
  if _, err := m.addressCodec.StringToBytes(req.Member); err != nil { return nil, errors.Wrap(types.ErrInvalidRequest, "invalid member address") }
  i := memberIndex(room, req.Member); if i < 0 { return nil, types.ErrMemberNotFound }
+ if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
  room.Members[i].Role = req.Role; room.Revision++
  return &types.MsgGrantRoleResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
