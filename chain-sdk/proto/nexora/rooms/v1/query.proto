@@ -10,42 +10,58 @@ option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
 
 // Query exposes read-only room registry state.
 service Query {
+  // Room returns a room by its unique identifier.
   rpc Room(QueryRoomRequest) returns (QueryRoomResponse) {
     option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}";
   }
+  // Members returns the paginated members of a room.
   rpc Members(QueryMembersRequest) returns (QueryMembersResponse) {
     option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/members";
   }
+  // Member returns a specific member of a room.
   rpc Member(QueryMemberRequest) returns (QueryMemberResponse) {
     option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/members/{address}";
   }
+  // ContentAnchors returns the paginated content anchors of a room.
   rpc ContentAnchors(QueryContentAnchorsRequest) returns (QueryContentAnchorsResponse) {
     option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/anchors";
   }
 }
 
+// QueryRoomRequest is the request for querying a room.
 message QueryRoomRequest { string room_id = 1; }
+
+// QueryRoomResponse contains the requested room.
 message QueryRoomResponse { Room room = 1; }
 
+// QueryMembersRequest is the request for querying room members.
 message QueryMembersRequest {
   string room_id = 1;
   cosmos.base.query.v1beta1.PageRequest pagination = 2;
 }
+
+// QueryMembersResponse contains the paginated room members.
 message QueryMembersResponse {
   repeated RoomMember members = 1;
   cosmos.base.query.v1beta1.PageResponse pagination = 2;
 }
 
+// QueryMemberRequest is the request for querying a specific room member.
 message QueryMemberRequest {
   string room_id = 1;
   string address = 2;
 }
+
+// QueryMemberResponse contains the requested room member.
 message QueryMemberResponse { RoomMember member = 1; }
 
+// QueryContentAnchorsRequest is the request for querying room content anchors.
 message QueryContentAnchorsRequest {
   string room_id = 1;
   cosmos.base.query.v1beta1.PageRequest pagination = 2;
 }
+
+// QueryContentAnchorsResponse contains the paginated content anchors.
 message QueryContentAnchorsResponse {
   repeated ContentAnchor anchors = 1;
   cosmos.base.query.v1beta1.PageResponse pagination = 2;
