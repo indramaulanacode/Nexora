@@ -22,7 +22,7 @@ func (m msgServer) UpdateRoom(ctx context.Context, req *types.MsgUpdateRoom) (*t
  if req == nil { return nil, types.ErrInvalidRequest }
  if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
- if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
+ if req.Creator != room.Owner && !hasRole(room, req.Creator, "admin") { return nil, types.ErrUnauthorized }
  room.Archived = req.Archived; if err := bumpRevision(&room); err != nil { return nil, err }
  if err := m.Rooms.Set(ctx, room.Id, room); err != nil { return nil, err }
  return &types.MsgUpdateRoomResponse{Revision:room.Revision}, nil
