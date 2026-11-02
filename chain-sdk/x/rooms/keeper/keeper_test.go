@@ -40,11 +40,11 @@ func TestRoomLifecycleAndAnchor(t *testing.T) {
  invited:=sdk.AccAddress(bytes.Repeat([]byte{3},20)).String()
  _,err=msg.GrantRole(ctx,&types.MsgGrantRole{Creator:owner,RoomId:"room_001",Member:invited,Role:"viewer"})
  require.NoError(t,err)
- _,err=msg.AnchorContent(ctx,&types.MsgAnchorContent{Creator:member,RoomId:"room_001",Revision:4,ContentHash:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",ContentType:"document"})
+ _,err=msg.AnchorContent(ctx,&types.MsgAnchorContent{Creator:member,RoomId:"room_001",Revision:5,ContentHash:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",ContentType:"document"})
  require.NoError(t,err)
  room,err:=k.Rooms.Get(ctx,"room_001")
- require.NoError(t,err); require.Equal(t,uint64(4),room.Revision)
- anchors,err:=k.Anchors.Get(ctx,"room_001/00000000000000000004")
+ require.NoError(t,err); require.Equal(t,uint64(5),room.Revision)
+ anchors,err:=k.Anchors.Get(ctx,"room_001/00000000000000000005")
  require.NoError(t,err); require.Equal(t,member,anchors.Submitter)
 }
 
