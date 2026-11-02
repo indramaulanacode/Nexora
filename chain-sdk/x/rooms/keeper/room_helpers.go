@@ -2,6 +2,7 @@ package keeper
 
 import (
  "fmt"
+ "math"
  "github.com/indramaulanacode/nexora/x/rooms/types"
 )
 
@@ -15,4 +16,10 @@ func hasRole(room types.Room, address string, roles ...string) bool {
  i := memberIndex(room, address); if i < 0 { return false }
  for _, role := range roles { if room.Members[i].Role == role { return true } }
  return false
+}
+
+func bumpRevision(room *types.Room) error {
+ if room.Revision == math.MaxUint64 { return types.ErrInvalidRequest }
+ room.Revision++
+ return nil
 }
