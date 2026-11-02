@@ -69,6 +69,8 @@ import (
 	ibcexported "github.com/cosmos/ibc-go/v10/modules/core/exported"
 	_ "github.com/indramaulanacode/nexora/x/exchange/module"
 	exchangemoduletypes "github.com/indramaulanacode/nexora/x/exchange/types"
+	_ "github.com/indramaulanacode/nexora/x/rooms/module"
+	roomsmoduletypes "github.com/indramaulanacode/nexora/x/rooms/types"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
@@ -125,7 +127,7 @@ var (
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
-						exchangemoduletypes.ModuleName},
+						exchangemoduletypes.ModuleName, roomsmoduletypes.ModuleName},
 					EndBlockers: []string{
 						govtypes.ModuleName,
 						stakingtypes.ModuleName,
@@ -265,6 +267,10 @@ var (
 			{
 				Name:   exchangemoduletypes.ModuleName,
 				Config: appconfig.WrapAny(&exchangemoduletypes.Module{}),
+			},
+			{
+				Name:   roomsmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&roomsmoduletypes.Module{}),
 			}},
 	})
 )
