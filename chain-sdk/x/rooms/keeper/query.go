@@ -31,11 +31,14 @@ func (q queryServer) Member(ctx context.Context, req *types.QueryMemberRequest) 
 }
 func pageBounds(total int, page *sdkquery.PageRequest) (int,int,*sdkquery.PageResponse) {
  offset, limit := uint64(0), uint64(100)
- if page != nil { offset = page.Offset; if page.Limit > 0 { limit = page.Limit } }
+ if page != nil {
+  offset = page.Offset
+  if len(page.Key) > 0 { if parsed, err := strconv.ParseUint(string(page.Key),10,64); err == nil { offset = parsed } }
+  if page.Limit > 0 { limit = page.Limit }
+ }
  if limit > 200 { limit = 200 }
  start := int(offset); if start > total { start = total }
  end := start + int(limit); if end > total { end = total }
- next := uint64(0); if end < total { next = uint64(end) }
  return start,end,&sdkquery.PageResponse{NextKey:[]byte(nil), Total:uint64(total)}
 }
 func (q queryServer) Members(ctx context.Context, req *types.QueryMembersRequest) (*types.QueryMembersResponse, error) {
