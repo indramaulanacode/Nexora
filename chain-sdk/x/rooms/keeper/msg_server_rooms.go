@@ -22,7 +22,7 @@ func (m msgServer) UpdateRoom(ctx context.Context, req *types.MsgUpdateRoom) (*t
  if req == nil { return nil, types.ErrInvalidRequest }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
- room.Archived = req.Archived; room.Revision++
+ room.Archived = req.Archived; if err := bumpRevision(&room); err != nil { return nil, err }
  if err := m.Rooms.Set(ctx, room.Id, room); err != nil { return nil, err }
  return &types.MsgUpdateRoomResponse{Revision:room.Revision}, nil
 }
@@ -34,7 +34,7 @@ func (m msgServer) JoinRoom(ctx context.Context, req *types.MsgJoinRoom) (*types
  if room.Archived { return nil, types.ErrRoomArchived }
  if memberIndex(room, req.Creator) >= 0 { return nil, types.ErrMemberExists }
  room.Members = append(room.Members, types.RoomMember{Address:req.Creator, Role:"viewer", JoinedHeight:uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())})
- room.Revision++
+ if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgJoinRoomResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
 
@@ -43,7 +43,7 @@ func (m msgServer) LeaveRoom(ctx context.Context, req *types.MsgLeaveRoom) (*typ
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  i := memberIndex(room, req.Creator); if i < 0 { return nil, types.ErrMemberNotFound }
  if req.Creator == room.Owner { return nil, types.ErrOwnerOperation }
- room.Members = append(room.Members[:i], room.Members[i+1:]...); room.Revision++
+ room.Members = append(room.Members[:i], room.Members[i+1:]...); if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgLeaveRoomResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
 
@@ -55,7 +55,7 @@ func (m msgServer) GrantRole(ctx context.Context, req *types.MsgGrantRole) (*typ
  if _, err := m.addressCodec.StringToBytes(req.Member); err != nil { return nil, errors.Wrap(types.ErrInvalidRequest, "invalid member address") }
  i := memberIndex(room, req.Member); if i < 0 { return nil, types.ErrMemberNotFound }
  if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
- room.Members[i].Role = req.Role; room.Revision++
+ room.Members[i].Role = req.Role; if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgGrantRoleResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
 
@@ -65,7 +65,7 @@ func (m msgServer) RevokeMember(ctx context.Context, req *types.MsgRevokeMember)
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
  if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
  i := memberIndex(room, req.Member); if i < 0 { return nil, types.ErrMemberNotFound }
- room.Members = append(room.Members[:i], room.Members[i+1:]...); room.Revision++
+ room.Members = append(room.Members[:i], room.Members[i+1:]...); if err := bumpRevision(&room); err != nil { return nil, err }
  return &types.MsgRevokeMemberResponse{}, m.Rooms.Set(ctx, room.Id, room)
 }
 
@@ -75,6 +75,7 @@ func (m msgServer) AnchorContent(ctx context.Context, req *types.MsgAnchorConten
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if room.Archived { return nil, types.ErrRoomArchived }
  if !hasRole(room, req.Creator, "owner", "admin", "editor") { return nil, types.ErrUnauthorized }
+ if room.Revision == ^uint64(0) { return nil, types.ErrInvalidRequest }
  if req.Revision != room.Revision+1 { return nil, fmt.Errorf("%w: expected revision %d", types.ErrInvalidRequest, room.Revision+1) }
  key := anchorKey(req.RoomId, req.Revision)
  exists, err := m.Anchors.Has(ctx, key); if err != nil { return nil, err }; if exists { return nil, types.ErrAnchorExists }
