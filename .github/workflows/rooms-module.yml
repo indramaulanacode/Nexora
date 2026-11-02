@@ -1,0 +1,71 @@
+name: Rooms module contract
+
+on:
+  pull_request:
+    paths:
+      - 'chain-sdk/proto/nexora/rooms/**'
+      - 'chain-sdk/proto/nexora/exchange/**'
+      - 'chain-sdk/x/rooms/**'
+      - 'chain-sdk/app/**'
+      - 'chain-sdk/go.mod'
+      - 'chain-sdk/go.sum'
+      - '.github/workflows/rooms-module.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'chain-sdk/proto/nexora/rooms/**'
+      - 'chain-sdk/proto/nexora/exchange/**'
+      - 'chain-sdk/x/rooms/**'
+      - 'chain-sdk/app/**'
+      - 'chain-sdk/go.mod'
+      - 'chain-sdk/go.sum'
+      - '.github/workflows/rooms-module.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rooms-module-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proto-and-go:
+    name: Generate protobuf and verify Cosmos SDK packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Go toolchain
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.10'
+          cache-dependency-path: chain-sdk/go.sum
+
+      - name: Install pinned Ignite CLI
+        shell: bash
+        run: |
+          curl -sSf https://get.ignite.com/cli@v29.10.1! | bash
+          ignite version
+
+      - name: Verify protobuf definitions
+        working-directory: chain-sdk
+        run: go tool buf lint
+
+      - name: Generate Go protobuf and gRPC code
+        working-directory: chain-sdk
+        run: make proto-gen
+
+      - name: Verify generated code is committed
+        run: git diff --exit-code -- chain-sdk
+
+      - name: Run Go tests
+        working-directory: chain-sdk
+        run: go test -mod=readonly -v -timeout 30m ./...
+
+      - name: Build all Go packages
+        working-directory: chain-sdk
+        run: go build -mod=readonly ./...
