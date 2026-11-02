@@ -2,6 +2,7 @@ package keeper_test
 
 import (
  "testing"
+ "bytes"
 
  storetypes "cosmossdk.io/store/types"
  addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
@@ -22,8 +23,8 @@ func setup(t *testing.T) (sdk.Context, keeper.Keeper, string, string) {
  key:=storetypes.NewKVStoreKey(types.StoreKey)
  ctx:=testutil.DefaultContextWithDB(t,key,storetypes.NewTransientStoreKey("rooms_test")).Ctx
  k:=keeper.NewKeeper(runtime.NewKVStoreService(key),encCfg.Codec,addrCodec)
- owner:=sdk.AccAddress([]byte("owner-address-0001")).String()
- member:=sdk.AccAddress([]byte("member-address-01")).String()
+ owner:=sdk.AccAddress(bytes.Repeat([]byte{1},20)).String()
+ member:=sdk.AccAddress(bytes.Repeat([]byte{2},20)).String()
  return ctx,k,owner,member
 }
 
