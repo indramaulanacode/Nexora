@@ -124,6 +124,7 @@ var (
 						stakingtypes.ModuleName,
 						authz.ModuleName,
 						epochstypes.ModuleName,
+						roomsmoduletypes.ModuleName,
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
@@ -169,7 +170,7 @@ var (
 						ibctransfertypes.ModuleName,
 						icatypes.ModuleName,
 						// chain modules
-						exchangemoduletypes.ModuleName},
+						exchangemoduletypes.ModuleName, roomsmoduletypes.ModuleName},
 				}),
 			},
 			{
