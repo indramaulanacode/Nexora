@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package nexora.rooms.v1;
+
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "google/api/annotations.proto";
+import "nexora/rooms/v1/room.proto";
+
+option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
+
+// Query exposes read-only room registry state.
+service Query {
+  rpc Room(QueryRoomRequest) returns (QueryRoomResponse) {
+    option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}";
+  }
+  rpc Members(QueryMembersRequest) returns (QueryMembersResponse) {
+    option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/members";
+  }
+  rpc Member(QueryMemberRequest) returns (QueryMemberResponse) {
+    option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/members/{address}";
+  }
+  rpc ContentAnchors(QueryContentAnchorsRequest) returns (QueryContentAnchorsResponse) {
+    option (google.api.http).get = "/indramaulanacode/nexora/rooms/v1/rooms/{room_id}/anchors";
+  }
+}
+
+message QueryRoomRequest { string room_id = 1; }
+message QueryRoomResponse { Room room = 1; }
+
+message QueryMembersRequest {
+  string room_id = 1;
+  cosmos.base.query.v1beta1.PageRequest pagination = 2;
+}
+message QueryMembersResponse {
+  repeated RoomMember members = 1;
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}
+
+message QueryMemberRequest {
+  string room_id = 1;
+  string address = 2;
+}
+message QueryMemberResponse { RoomMember member = 1; }
+
+message QueryContentAnchorsRequest {
+  string room_id = 1;
+  cosmos.base.query.v1beta1.PageRequest pagination = 2;
+}
+message QueryContentAnchorsResponse {
+  repeated ContentAnchor anchors = 1;
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}
