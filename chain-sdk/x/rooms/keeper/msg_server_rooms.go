@@ -20,6 +20,7 @@ func (m msgServer) CreateRoom(ctx context.Context, req *types.MsgCreateRoom) (*t
 
 func (m msgServer) UpdateRoom(ctx context.Context, req *types.MsgUpdateRoom) (*types.MsgUpdateRoomResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
  room.Archived = req.Archived; if err := bumpRevision(&room); err != nil { return nil, err }
@@ -40,6 +41,7 @@ func (m msgServer) JoinRoom(ctx context.Context, req *types.MsgJoinRoom) (*types
 
 func (m msgServer) LeaveRoom(ctx context.Context, req *types.MsgLeaveRoom) (*types.MsgLeaveRoomResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  i := memberIndex(room, req.Creator); if i < 0 { return nil, types.ErrMemberNotFound }
  if req.Creator == room.Owner { return nil, types.ErrOwnerOperation }
@@ -49,6 +51,7 @@ func (m msgServer) LeaveRoom(ctx context.Context, req *types.MsgLeaveRoom) (*typ
 
 func (m msgServer) GrantRole(ctx context.Context, req *types.MsgGrantRole) (*types.MsgGrantRoleResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  if err := types.ValidateRole(req.Role); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
@@ -61,6 +64,8 @@ func (m msgServer) GrantRole(ctx context.Context, req *types.MsgGrantRole) (*typ
 
 func (m msgServer) RevokeMember(ctx context.Context, req *types.MsgRevokeMember) (*types.MsgRevokeMemberResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
+ if err := m.validateAddress(req.Member); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if req.Creator != room.Owner { return nil, types.ErrUnauthorized }
  if req.Member == room.Owner { return nil, types.ErrOwnerOperation }
@@ -71,6 +76,7 @@ func (m msgServer) RevokeMember(ctx context.Context, req *types.MsgRevokeMember)
 
 func (m msgServer) AnchorContent(ctx context.Context, req *types.MsgAnchorContent) (*types.MsgAnchorContentResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  if err := types.ValidateAnchor(req.ContentHash, req.ContentType); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if room.Archived { return nil, types.ErrRoomArchived }
