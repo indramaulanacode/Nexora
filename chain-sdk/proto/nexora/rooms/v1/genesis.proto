@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package nexora.rooms.v1;
+
+import "gogoproto/gogo.proto";
+import "nexora/rooms/v1/room.proto";
+
+option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
+
+// GenesisState is the initial state for the Rooms registry.
+message GenesisState {
+  repeated Room rooms = 1 [(gogoproto.nullable) = false];
+  repeated ContentAnchor anchors = 2 [(gogoproto.nullable) = false];
+}

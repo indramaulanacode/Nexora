@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package nexora.rooms.v1;
+
+import "cosmos/msg/v1/msg.proto";
+import "cosmos_proto/cosmos.proto";
+
+option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
+
+// Msg defines state transitions for the Rooms registry.
+service Msg {
+  rpc CreateRoom(MsgCreateRoom) returns (MsgCreateRoomResponse);
+  rpc UpdateRoom(MsgUpdateRoom) returns (MsgUpdateRoomResponse);
+  rpc JoinRoom(MsgJoinRoom) returns (MsgJoinRoomResponse);
+  rpc LeaveRoom(MsgLeaveRoom) returns (MsgLeaveRoomResponse);
+  rpc GrantRole(MsgGrantRole) returns (MsgGrantRoleResponse);
+  rpc RevokeMember(MsgRevokeMember) returns (MsgRevokeMemberResponse);
+  rpc AnchorContent(MsgAnchorContent) returns (MsgAnchorContentResponse);
+}
+
+message MsgCreateRoom {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+}
+message MsgCreateRoomResponse { string room_id = 1; }
+
+message MsgUpdateRoom {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+  bool archived = 3;
+}
+message MsgUpdateRoomResponse { uint64 revision = 1; }
+
+message MsgJoinRoom {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+}
+message MsgJoinRoomResponse {}
+
+message MsgLeaveRoom {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+}
+message MsgLeaveRoomResponse {}
+
+message MsgGrantRole {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+  string member = 3 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string role = 4;
+}
+message MsgGrantRoleResponse {}
+
+message MsgRevokeMember {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+  string member = 3 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+message MsgRevokeMemberResponse {}
+
+message MsgAnchorContent {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string room_id = 2;
+  uint64 revision = 3;
+  string content_hash = 4;
+  string content_type = 5;
+}
+message MsgAnchorContentResponse { uint64 height = 1; }
