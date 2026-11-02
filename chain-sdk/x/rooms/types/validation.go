@@ -3,7 +3,7 @@ package types
 import (
  "fmt"
  "regexp"
- "strings"
+ 
 )
 
 var (
@@ -22,7 +22,7 @@ func ValidateRole(role string) error {
 }
 func ValidateAnchor(hash, contentType string) error {
  if !hashPattern.MatchString(hash) { return fmt.Errorf("%w: content_hash must be a lowercase SHA-256 hex digest", ErrInvalidRequest) }
- switch strings.ToLower(contentType) { case "document", "board": default: return fmt.Errorf("%w: content_type must be document or board", ErrInvalidRequest) }
+ switch contentType { case "document", "board": default: return fmt.Errorf("%w: content_type must be document or board", ErrInvalidRequest) }
  return nil
 }
 func (gs GenesisState) Validate() error {
