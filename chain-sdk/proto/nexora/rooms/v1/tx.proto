@@ -13,13 +13,15 @@ service Msg {
 
   // CreateRoom creates a new room registry entry.
   rpc CreateRoom(MsgCreateRoom) returns (MsgCreateRoomResponse);
-  // UpdateRoom updates the archived state of a room.
+  // UpdateRoom updates the archived state and optionally the room visibility.
   rpc UpdateRoom(MsgUpdateRoom) returns (MsgUpdateRoomResponse);
-  // JoinRoom adds the signer as a member of a room.
+  // JoinRoom adds the signer to a public room. Private rooms require an
+  // owner/admin to add the member through GrantRole.
   rpc JoinRoom(MsgJoinRoom) returns (MsgJoinRoomResponse);
   // LeaveRoom removes the signer from a room.
   rpc LeaveRoom(MsgLeaveRoom) returns (MsgLeaveRoomResponse);
-  // GrantRole grants a role to a room member.
+  // GrantRole adds a member or changes an existing member's role. On private
+  // rooms this is the owner/admin-controlled invitation and admission path.
   rpc GrantRole(MsgGrantRole) returns (MsgGrantRoleResponse);
   // RevokeMember removes a member from a room.
   rpc RevokeMember(MsgRevokeMember) returns (MsgRevokeMemberResponse);
@@ -32,23 +34,27 @@ message MsgCreateRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
+  // visibility must be exactly "public" or "private".
+  string visibility = 3;
 }
 
 // MsgCreateRoomResponse contains the created room identifier.
 message MsgCreateRoomResponse { string room_id = 1; }
 
-// MsgUpdateRoom updates a room's archived state.
+// MsgUpdateRoom updates a room's archived state and optionally its visibility.
 message MsgUpdateRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
   bool archived = 3;
+  // Empty means unchanged; otherwise must be "public" or "private".
+  string visibility = 4;
 }
 
 // MsgUpdateRoomResponse contains the updated room revision.
 message MsgUpdateRoomResponse { uint64 revision = 1; }
 
-// MsgJoinRoom requests membership in a room.
+// MsgJoinRoom requests membership in a public room.
 message MsgJoinRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
@@ -68,7 +74,7 @@ message MsgLeaveRoom {
 // MsgLeaveRoomResponse is the response to a successful leave request.
 message MsgLeaveRoomResponse {}
 
-// MsgGrantRole grants a specified role to a room member.
+// MsgGrantRole adds a member or grants a specified role to an existing member.
 message MsgGrantRole {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
