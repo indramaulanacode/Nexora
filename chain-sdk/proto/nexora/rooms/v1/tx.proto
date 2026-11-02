@@ -9,6 +9,8 @@ option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
 
 // Msg defines state transitions for the Rooms registry.
 service Msg {
+  option (cosmos.msg.v1.service) = true;
+
   rpc CreateRoom(MsgCreateRoom) returns (MsgCreateRoomResponse);
   rpc UpdateRoom(MsgUpdateRoom) returns (MsgUpdateRoomResponse);
   rpc JoinRoom(MsgJoinRoom) returns (MsgJoinRoomResponse);
