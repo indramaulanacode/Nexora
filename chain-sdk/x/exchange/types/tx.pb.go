@@ -126,9 +126,12 @@ var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
 // MsgPlaceOrder defines the MsgPlaceOrder message.
 type MsgPlaceOrder struct {
-	Creator  string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
-	Symbol   string `protobuf:"bytes,2,opt,name=symbol,proto3" json:"symbol,omitempty"`
-	Side     string `protobuf:"bytes,3,opt,name=side,proto3" json:"side,omitempty"`
+	Creator string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
+	// symbol uses canonical BASE/QUOTE ticker syntax. A market registry is still required.
+	Symbol string `protobuf:"bytes,2,opt,name=symbol,proto3" json:"symbol,omitempty"`
+	// side is exactly "buy" or "sell".
+	Side string `protobuf:"bytes,3,opt,name=side,proto3" json:"side,omitempty"`
+	// price and quantity are canonical positive base-10 uint256 integers.
 	Price    string `protobuf:"bytes,4,opt,name=price,proto3" json:"price,omitempty"`
 	Quantity string `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
 }
@@ -241,6 +244,7 @@ var xxx_messageInfo_MsgPlaceOrderResponse proto.InternalMessageInfo
 // MsgCancelOrder defines the MsgCancelOrder message.
 type MsgCancelOrder struct {
 	Creator string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
+	// order_id is an opaque 1-64 character ASCII identifier.
 	OrderId string `protobuf:"bytes,2,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
 }
 
@@ -340,7 +344,7 @@ func init() {
 func init() { proto.RegisterFile("nexora/exchange/v1/tx.proto", fileDescriptor_2665f55af0e0d3cf) }
 
 var fileDescriptor_2665f55af0e0d3cf = []byte{
-	// 530 bytes of a gzipped FileDescriptorProto
+	// 527 bytes of a gzipped FileDescriptorProto
 	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x53, 0xbf, 0x6f, 0xd3, 0x40,
 	0x14, 0x8e, 0xfb, 0x23, 0x6d, 0x5e, 0x0b, 0x88, 0x53, 0x68, 0x1c, 0x23, 0xb9, 0xad, 0x59, 0x4a,
 	0x10, 0xb6, 0x9a, 0x22, 0x86, 0x4a, 0x0c, 0x84, 0x89, 0xc1, 0xa2, 0x0a, 0x62, 0xa9, 0x84, 0xca,
@@ -373,8 +377,7 @@ var fileDescriptor_2665f55af0e0d3cf = []byte{
 	0xed, 0x72, 0x68, 0x6a, 0x7f, 0x86, 0xa6, 0xf6, 0x79, 0x64, 0x16, 0x2e, 0x47, 0x66, 0xe1, 0xd7,
 	0xc8, 0x2c, 0x9c, 0x1e, 0xd1, 0x40, 0xb6, 0xbb, 0x2d, 0xdb, 0x63, 0xa1, 0x13, 0x44, 0x3e, 0xc7,
 	0x21, 0xee, 0x76, 0x70, 0x84, 0x3d, 0xe6, 0x13, 0xe7, 0xea, 0xce, 0xcb, 0x7e, 0x4c, 0x44, 0xab,
-	0xa8, 0xfe, 0xd8, 0xa3, 0xbf, 0x01, 0x00, 0x00, 0xff, 0xff, 0xbf, 0x84, 0x46, 0xd5, 0x62, 0x04,
-	0x00, 0x00,
+	0xa8, 0xfe, 0xd8, 0xa3, 0xbf, 0x03, 0x00, 0xbf, 0x84, 0x46, 0xd5, 0x62, 0x04, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
