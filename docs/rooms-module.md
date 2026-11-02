@@ -46,3 +46,7 @@ go test ./...
 ```
 
 Before merging, verify protobuf generation is reproducible, the full Go test suite passes, and a fresh-genesis/restart test confirms room and anchor state export/import. This module implementation is not a mainnet security review.
+
+## Known contract integration gate
+
+The current protobuf contract branch has public/private visibility fields in the .proto schema, but the committed generated Go structs have not yet been regenerated to include those fields. Consequently this implementation does not enforce private-room visibility. Run the pinned protobuf generation workflow, commit the generated files, and add visibility validation plus private-room admission checks before treating the module as complete.
