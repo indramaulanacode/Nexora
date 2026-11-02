@@ -2,7 +2,7 @@ package keeper
 
 import (
  "fmt"
- "math"
+ 
  "github.com/indramaulanacode/nexora/x/rooms/types"
 )
 
@@ -19,7 +19,12 @@ func hasRole(room types.Room, address string, roles ...string) bool {
 }
 
 func bumpRevision(room *types.Room) error {
- if room.Revision == math.MaxUint64 { return types.ErrInvalidRequest }
+ if room.Revision == ^uint64(0) { return types.ErrInvalidRequest }
  room.Revision++
+ return nil
+}
+
+func (k Keeper) validateAddress(address string) error {
+ if _, err := k.addressCodec.StringToBytes(address); err != nil { return fmt.Errorf("%w: invalid address: %v", types.ErrInvalidRequest, err) }
  return nil
 }
