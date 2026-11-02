@@ -3,6 +3,7 @@ package keeper
 import (
  "context"
  "sort"
+ "strconv"
 
  "cosmossdk.io/errors"
  sdkquery "github.com/cosmos/cosmos-sdk/types/query"
@@ -47,7 +48,7 @@ func (q queryServer) Members(ctx context.Context, req *types.QueryMembersRequest
  out := make([]*types.RoomMember,0,end-start)
  for i:=start;i<end;i++ { member:=members[i]; out=append(out,&member) }
  resp.NextKey = nil
- if end < len(members) { resp.NextKey = []byte(string(rune(end))) }
+ if end < len(members) { resp.NextKey = []byte(strconv.Itoa(end)) }
  return &types.QueryMembersResponse{Members:out, Pagination:resp}, nil
 }
 func (q queryServer) ContentAnchors(ctx context.Context, req *types.QueryContentAnchorsRequest) (*types.QueryContentAnchorsResponse, error) {
@@ -61,6 +62,6 @@ func (q queryServer) ContentAnchors(ctx context.Context, req *types.QueryContent
  start,end,resp := pageBounds(len(anchors), req.Pagination)
  out:=make([]*types.ContentAnchor,0,end-start)
  for i:=start;i<end;i++ { anchor:=anchors[i]; out=append(out,&anchor) }
- if end < len(anchors) { resp.NextKey=[]byte(string(rune(end))) }
+ if end < len(anchors) { resp.NextKey=[]byte(strconv.Itoa(end)) }
  return &types.QueryContentAnchorsResponse{Anchors:out,Pagination:resp},nil
 }
