@@ -124,7 +124,6 @@ var (
 						stakingtypes.ModuleName,
 						authz.ModuleName,
 						epochstypes.ModuleName,
-						roomsmoduletypes.ModuleName,
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
@@ -135,7 +134,7 @@ var (
 						feegrant.ModuleName,
 						group.ModuleName,
 						// chain modules
-						exchangemoduletypes.ModuleName},
+						exchangemoduletypes.ModuleName, roomsmoduletypes.ModuleName},
 					// The following is mostly only needed when ModuleName != StoreKey name.
 					OverrideStoreKeys: []*runtimev1alpha1.StoreKeyConfig{
 						{
