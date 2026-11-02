@@ -9,9 +9,12 @@ import (
 func (k Keeper) InitGenesis(ctx context.Context, gs types.GenesisState) error {
  if err := gs.Validate(); err != nil { return err }
  for _, room := range gs.Rooms {
+  if err := k.validateAddress(room.Owner); err != nil { return err }
+  for _, member := range room.Members { if err := k.validateAddress(member.Address); err != nil { return err } }
   if err := k.Rooms.Set(ctx, room.Id, room); err != nil { return err }
  }
  for _, anchor := range gs.Anchors {
+  if err := k.validateAddress(anchor.Submitter); err != nil { return err }
   key := anchorKey(anchor.RoomId, anchor.Revision)
   if err := k.Anchors.Set(ctx, key, anchor); err != nil { return err }
  }
