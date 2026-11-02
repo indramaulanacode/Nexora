@@ -16,7 +16,7 @@ The x/rooms module stores a minimal on-chain room registry. It does not store ro
 | UpdateRoom | Owner | Archives or unarchives the room |
 | JoinRoom | Creator | Joins an active room as viewer |
 | LeaveRoom | Creator | Leaves unless creator is the owner |
-| GrantRole | Owner | Assigns admin, editor, or viewer to an existing member |
+| GrantRole | Owner | Adds a member or assigns admin, editor, or viewer to an existing member |
 | RevokeMember | Owner | Removes a member other than the owner |
 | AnchorContent | Owner/admin/editor | Anchors a document or board digest at the next room revision |
 
