@@ -25,6 +25,18 @@ func ValidateAnchor(hash, contentType string) error {
  switch contentType { case "document", "board": default: return fmt.Errorf("%w: content_type must be document or board", ErrInvalidRequest) }
  return nil
 }
+
+// ValidateVisibility checks room visibility. When allowEmpty is true, an empty
+// value is accepted for legacy state and means "public".
+func ValidateVisibility(visibility string, allowEmpty bool) error {
+ switch visibility {
+ case "public", "private":
+  return nil
+ case "":
+  if allowEmpty { return nil }
+ }
+ return fmt.Errorf("%w: visibility must be exactly public or private", ErrInvalidRequest)
+}
 func (gs GenesisState) Validate() error {
  seenRooms := map[string]bool{}
  roomRevisions := map[string]uint64{}
@@ -34,6 +46,7 @@ func (gs GenesisState) Validate() error {
   seenRooms[room.Id] = true
   roomRevisions[room.Id] = room.Revision
   if room.Revision == 0 { return fmt.Errorf("%w: room %s revision must be positive", ErrInvalidRequest, room.Id) }
+  if err := ValidateVisibility(room.Visibility, true); err != nil { return err }
   if room.Owner == "" || len(room.Members) == 0 { return fmt.Errorf("%w: room %s has no owner or members", ErrInvalidRequest, room.Id) }
   owners := 0
   seenMembers := map[string]bool{}

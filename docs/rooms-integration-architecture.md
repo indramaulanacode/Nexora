@@ -42,15 +42,15 @@ The proposed `x/rooms` module stores only the minimum deterministic state needed
 
 Proposed messages:
 
-| Message | Signer | Effect |
-| --- | --- | --- |
-| `MsgCreateRoom` | creator wallet | Register opaque room ID and owner |
-| `MsgUpdateRoom` | owner | Advance room revision/status |
-| `MsgJoinRoom` | joining wallet or authorized invitee | Add membership |
-| `MsgLeaveRoom` | member | Remove own membership |
-| `MsgGrantRole` | owner/admin | Grant a bounded role |
-| `MsgRevokeMember` | owner/admin | Revoke membership |
-| `MsgAnchorContent` | member with permission | Record a content hash and revision |
+| Message            | Signer                               | Effect                             |
+| ------------------ | ------------------------------------ | ---------------------------------- |
+| `MsgCreateRoom`    | creator wallet                       | Register opaque room ID and owner  |
+| `MsgUpdateRoom`    | owner                                | Advance room revision/status       |
+| `MsgJoinRoom`      | joining wallet or authorized invitee | Add membership                     |
+| `MsgLeaveRoom`     | member                               | Remove own membership              |
+| `MsgGrantRole`     | owner/admin                          | Grant a bounded role               |
+| `MsgRevokeMember`  | owner/admin                          | Revoke membership                  |
+| `MsgAnchorContent` | member with permission               | Record a content hash and revision |
 
 Queries should include `Room`, `Members`, `Member`, and `ContentAnchors`. Exact protobuf names and pagination are to be finalized during the module implementation.
 

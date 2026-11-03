@@ -11,6 +11,7 @@ func (k Keeper) InitGenesis(ctx context.Context, gs types.GenesisState) error {
  for _, room := range gs.Rooms {
   if err := k.validateAddress(room.Owner); err != nil { return err }
   for _, member := range room.Members { if err := k.validateAddress(member.Address); err != nil { return err } }
+  if room.Visibility == "" { room.Visibility = "public" }
   if err := k.Rooms.Set(ctx, room.Id, room); err != nil { return err }
  }
  for _, anchor := range gs.Anchors {

@@ -11,9 +11,12 @@ import (
 func (m msgServer) CreateRoom(ctx context.Context, req *types.MsgCreateRoom) (*types.MsgCreateRoomResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
  if err := types.ValidateRoomID(req.RoomId); err != nil { return nil, err }
- if _, err := m.addressCodec.StringToBytes(req.Creator); err != nil { return nil, errors.Wrap(types.ErrInvalidRequest, "invalid creator address") }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
+ if err := types.ValidateVisibility(req.Visibility, true); err != nil { return nil, err }
  exists, err := m.Rooms.Has(ctx, req.RoomId); if err != nil { return nil, err }; if exists { return nil, types.ErrRoomExists }
- room := types.Room{Id:req.RoomId, Owner:req.Creator, Revision:1, Members:[]types.RoomMember{{Address:req.Creator, Role:"owner", JoinedHeight:uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())}}}
+ visibility := req.Visibility
+ if visibility == "" { visibility = "public" }
+ room := types.Room{Id:req.RoomId, Owner:req.Creator, Revision:1, Visibility:visibility, Members:[]types.RoomMember{{Address:req.Creator, Role:"owner", JoinedHeight:uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())}}}
  if err := m.Rooms.Set(ctx, req.RoomId, room); err != nil { return nil, err }
  return &types.MsgCreateRoomResponse{RoomId:req.RoomId}, nil
 }
@@ -23,15 +26,21 @@ func (m msgServer) UpdateRoom(ctx context.Context, req *types.MsgUpdateRoom) (*t
  if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
  if req.Creator != room.Owner && !hasRole(room, req.Creator, "admin") { return nil, types.ErrUnauthorized }
- room.Archived = req.Archived; if err := bumpRevision(&room); err != nil { return nil, err }
+ room.Archived = req.Archived
+ if req.Visibility != "" {
+  if err := types.ValidateVisibility(req.Visibility, true); err != nil { return nil, err }
+  room.Visibility = req.Visibility
+ }
+ if err := bumpRevision(&room); err != nil { return nil, err }
  if err := m.Rooms.Set(ctx, room.Id, room); err != nil { return nil, err }
  return &types.MsgUpdateRoomResponse{Revision:room.Revision}, nil
 }
 
 func (m msgServer) JoinRoom(ctx context.Context, req *types.MsgJoinRoom) (*types.MsgJoinRoomResponse, error) {
  if req == nil { return nil, types.ErrInvalidRequest }
- if _, err := m.addressCodec.StringToBytes(req.Creator); err != nil { return nil, errors.Wrap(types.ErrInvalidRequest, "invalid creator address") }
+ if err := m.validateAddress(req.Creator); err != nil { return nil, err }
  room, err := m.Rooms.Get(ctx, req.RoomId); if err != nil { return nil, errors.Wrap(types.ErrRoomNotFound, req.RoomId) }
+ if room.Visibility == "private" { return nil, types.ErrUnauthorized }
  if room.Archived { return nil, types.ErrRoomArchived }
  if memberIndex(room, req.Creator) >= 0 { return nil, types.ErrMemberExists }
  room.Members = append(room.Members, types.RoomMember{Address:req.Creator, Role:"viewer", JoinedHeight:uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())})
