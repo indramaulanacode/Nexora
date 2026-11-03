@@ -11,44 +11,70 @@ option go_package = "github.com/indramaulanacode/nexora/x/rooms/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
+  // CreateRoom creates a new room registry entry.
   rpc CreateRoom(MsgCreateRoom) returns (MsgCreateRoomResponse);
+  // UpdateRoom updates the archived state and optionally the room visibility.
   rpc UpdateRoom(MsgUpdateRoom) returns (MsgUpdateRoomResponse);
+  // JoinRoom adds the signer to a public room. Private rooms require an
+  // owner/admin to add the member through GrantRole.
   rpc JoinRoom(MsgJoinRoom) returns (MsgJoinRoomResponse);
+  // LeaveRoom removes the signer from a room.
   rpc LeaveRoom(MsgLeaveRoom) returns (MsgLeaveRoomResponse);
+  // GrantRole adds a member or changes an existing member's role. On private
+  // rooms this is the owner/admin-controlled invitation and admission path.
   rpc GrantRole(MsgGrantRole) returns (MsgGrantRoleResponse);
+  // RevokeMember removes a member from a room.
   rpc RevokeMember(MsgRevokeMember) returns (MsgRevokeMemberResponse);
+  // AnchorContent records a content digest for a room revision.
   rpc AnchorContent(MsgAnchorContent) returns (MsgAnchorContentResponse);
 }
 
+// MsgCreateRoom creates a room using the signer as its owner.
 message MsgCreateRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
+  // visibility must be exactly "public" or "private".
+  string visibility = 3;
 }
+
+// MsgCreateRoomResponse contains the created room identifier.
 message MsgCreateRoomResponse { string room_id = 1; }
 
+// MsgUpdateRoom updates a room's archived state and optionally its visibility.
 message MsgUpdateRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
   bool archived = 3;
+  // Empty means unchanged; otherwise must be "public" or "private".
+  string visibility = 4;
 }
+
+// MsgUpdateRoomResponse contains the updated room revision.
 message MsgUpdateRoomResponse { uint64 revision = 1; }
 
+// MsgJoinRoom requests membership in a public room.
 message MsgJoinRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
 }
+
+// MsgJoinRoomResponse is the response to a successful join request.
 message MsgJoinRoomResponse {}
 
+// MsgLeaveRoom requests removal of the signer from a room.
 message MsgLeaveRoom {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
 }
+
+// MsgLeaveRoomResponse is the response to a successful leave request.
 message MsgLeaveRoomResponse {}
 
+// MsgGrantRole adds a member or grants a specified role to an existing member.
 message MsgGrantRole {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
@@ -56,16 +82,22 @@ message MsgGrantRole {
   string member = 3 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string role = 4;
 }
+
+// MsgGrantRoleResponse is the response to a successful role grant.
 message MsgGrantRoleResponse {}
 
+// MsgRevokeMember revokes a member's access to a room.
 message MsgRevokeMember {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   string room_id = 2;
   string member = 3 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 }
+
+// MsgRevokeMemberResponse is the response to a successful member revocation.
 message MsgRevokeMemberResponse {}
 
+// MsgAnchorContent records a content hash for a room revision.
 message MsgAnchorContent {
   option (cosmos.msg.v1.signer) = "creator";
   string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
@@ -74,4 +106,6 @@ message MsgAnchorContent {
   string content_hash = 4;
   string content_type = 5;
 }
+
+// MsgAnchorContentResponse contains the block height of the recorded anchor.
 message MsgAnchorContentResponse { uint64 height = 1; }
