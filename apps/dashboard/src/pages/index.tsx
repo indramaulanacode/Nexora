@@ -288,7 +288,7 @@ function Sidebar({
             <div className="brand-name">
               nexora<span>.</span>
             </div>
-            <div className="brand-caption">DIGITAL ASSET EXCHANGE</div>
+            <div className="brand-caption">BLOCKCHAIN & EXCHANGE</div>
           </div>
           <button className="icon-button sidebar-close" aria-label="Close menu" onClick={onClose}>
             <X size={18} />
@@ -337,12 +337,12 @@ function Sidebar({
               <Activity size={15} />
             </span>
             <div>
-              <strong>Local node</strong>
+              <strong>Node runtime</strong>
               <span>
-                <i className="status-dot" /> Connected
+                <i className="status-dot status-dot-muted" /> Not connected
               </span>
             </div>
-            <small>24 ms</small>
+            <small>API pending</small>
           </div>
           <button
             className={'nav-link settings-link ' + (active === 'Settings' ? 'nav-link-active' : '')}
@@ -719,9 +719,9 @@ function Overview({ onSection }: { onSection: (value: Section) => void }) {
   return (
     <>
       <Heading
-        eyebrow="Saturday, October 24, 2026"
-        title="Good morning, trader"
-        description="Your Nexora workspace at a glance."
+        eyebrow="BLOCKCHAIN & DIGITAL ASSETS"
+        title="Welcome to Nexora"
+        description="Explore your blockchain workspace, network tools and exchange preview."
         action={
           <button className="button button-secondary" onClick={() => onSection('Markets')}>
             <CandlestickChart size={16} /> Explore markets
