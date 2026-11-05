@@ -374,7 +374,9 @@ function Topbar({
   setQuery,
   onMenu,
   wallet,
-  onWallet
+  onWallet,
+  themeMode,
+  onThemeChange
 }: {
   active: Section;
   query: string;
