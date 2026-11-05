@@ -17,6 +17,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Monitor,
+  Moon,
   MoreHorizontal,
   Network,
   Plus,
@@ -25,6 +27,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Sun,
   TrendingUp,
   WalletCards,
   X
@@ -40,6 +43,7 @@ const WALLETS = [
   { id: 'trader-2', name: 'Trader 2', address: 'nex1a9929f6d81d92add22c3f550ffccb89f72d9bdfd' }
 ] as const;
 type Wallet = (typeof WALLETS)[number];
+type ThemeMode = 'system' | 'light' | 'dark';
 type Section =
   | 'Overview'
   | 'Markets'
@@ -266,7 +270,9 @@ function Sidebar({
   onChange,
   mobile,
   onClose,
-  onWallet
+  onWallet,
+  themeMode,
+  onThemeChange
 }: {
   active: Section;
   onChange: (value: Section) => void;
@@ -376,6 +382,8 @@ function Topbar({
   onMenu: () => void;
   wallet: Wallet | null;
   onWallet: () => void;
+  themeMode: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
 }) {
   return (
     <header className="topbar">
@@ -398,6 +406,14 @@ function Topbar({
           />
           <kbd>⌘ K</kbd>
         </label>
+        <button
+          className="icon-button theme-toggle"
+          onClick={() => onThemeChange(themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system')}
+          title={'Theme: ' + themeMode + ' (click to change)'}
+          aria-label={'Current theme: ' + themeMode + '. Change theme'}
+        >
+          {themeMode === 'light' ? <Sun size={17} /> : themeMode === 'dark' ? <Moon size={17} /> : <Monitor size={17} />}
+        </button>
         <DemoTag>Local preview</DemoTag>
         <button className="icon-button notification-button" aria-label="Notifications">
           <Bell size={17} />
@@ -1602,6 +1618,8 @@ function SettingsView({
   compact,
   notifications,
   confirm,
+  themeMode,
+  onThemeChange,
   onCompact,
   onNotifications,
   onConfirm
@@ -1611,6 +1629,8 @@ function SettingsView({
   compact: boolean;
   notifications: boolean;
   confirm: boolean;
+  themeMode: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
   onCompact: () => void;
   onNotifications: () => void;
   onConfirm: () => void;
@@ -1639,6 +1659,25 @@ function SettingsView({
                 <div className="panel-subtitle">
                   Preferences apply during this dashboard session.
                 </div>
+              </div>
+            </div>
+            <div className="setting-row theme-setting-row">
+              <div>
+                <strong>Color theme</strong>
+                <span>Choose light, dark or follow your operating system.</span>
+              </div>
+              <div className="theme-options" role="group" aria-label="Color theme">
+                {(['system', 'light', 'dark'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    className={'theme-option ' + (themeMode === mode ? 'theme-option-active' : '')}
+                    aria-pressed={themeMode === mode}
+                    onClick={() => onThemeChange(mode)}
+                  >
+                    {mode === 'system' ? <Monitor size={13} /> : mode === 'light' ? <Sun size={13} /> : <Moon size={13} />}
+                    {mode[0].toUpperCase() + mode.slice(1)}
+                  </button>
+                ))}
               </div>
             </div>
             <SettingRow
@@ -1739,9 +1778,29 @@ export default function TradingDashboard() {
   const [compactTables, setCompactTables] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [confirmOrders, setConfirmOrders] = useState(true);
+  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
   useEffect(() => {
     const id = window.sessionStorage.getItem(SESSION_KEY);
     setWallet(WALLETS.find((item) => item.id === id) ?? null);
+  }, []);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = themeMode === 'system' ? (media.matches ? 'light' : 'dark') : themeMode;
+    };
+    applyTheme();
+    if (themeMode === 'system') {
+      media.addEventListener('change', applyTheme);
+      return () => media.removeEventListener('change', applyTheme);
+    }
+  }, [themeMode]);
+  function changeTheme(mode: ThemeMode) {
+    window.localStorage.setItem('nexora-theme', mode);
+    setThemeMode(mode);
+  }
+  useEffect(() => {
+    const saved = window.localStorage.getItem('nexora-theme');
+    if (saved === 'system' || saved === 'light' || saved === 'dark') setThemeMode(saved);
   }, []);
   function chooseWallet(item: Wallet) {
     window.sessionStorage.setItem(SESSION_KEY, item.id);
@@ -1779,6 +1838,8 @@ export default function TradingDashboard() {
           compact={compactTables}
           notifications={notifications}
           confirm={confirmOrders}
+          themeMode={themeMode}
+          onThemeChange={changeTheme}
           onCompact={() => setCompactTables((value) => !value)}
           onNotifications={() => setNotifications((value) => !value)}
           onConfirm={() => setConfirmOrders((value) => !value)}
@@ -1804,6 +1865,8 @@ export default function TradingDashboard() {
             onMenu={() => setMobile(true)}
             wallet={wallet}
             onWallet={() => setWalletOpen((value) => !value)}
+            themeMode={themeMode}
+            onThemeChange={changeTheme}
           />
           <main className="page-content">
             {content()}
