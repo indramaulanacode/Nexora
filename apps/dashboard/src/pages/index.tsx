@@ -17,8 +17,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+<<<<<<< HEAD
   Monitor,
   Moon,
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   MoreHorizontal,
   Network,
   Plus,
@@ -27,7 +30,10 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+<<<<<<< HEAD
   Sun,
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   TrendingUp,
   WalletCards,
   X
@@ -43,7 +49,10 @@ const WALLETS = [
   { id: 'trader-2', name: 'Trader 2', address: 'nex1a9929f6d81d92add22c3f550ffccb89f72d9bdfd' }
 ] as const;
 type Wallet = (typeof WALLETS)[number];
+<<<<<<< HEAD
 type ThemeMode = 'system' | 'light' | 'dark';
+=======
+>>>>>>> cd0f6f1 (Initial commit)
 type Section =
   | 'Overview'
   | 'Markets'
@@ -270,9 +279,13 @@ function Sidebar({
   onChange,
   mobile,
   onClose,
+<<<<<<< HEAD
   onWallet,
   themeMode,
   onThemeChange
+=======
+  onWallet
+>>>>>>> cd0f6f1 (Initial commit)
 }: {
   active: Section;
   onChange: (value: Section) => void;
@@ -294,7 +307,11 @@ function Sidebar({
             <div className="brand-name">
               nexora<span>.</span>
             </div>
+<<<<<<< HEAD
             <div className="brand-caption">BLOCKCHAIN & EXCHANGE</div>
+=======
+            <div className="brand-caption">DIGITAL ASSET EXCHANGE</div>
+>>>>>>> cd0f6f1 (Initial commit)
           </div>
           <button className="icon-button sidebar-close" aria-label="Close menu" onClick={onClose}>
             <X size={18} />
@@ -343,12 +360,21 @@ function Sidebar({
               <Activity size={15} />
             </span>
             <div>
+<<<<<<< HEAD
               <strong>Node runtime</strong>
               <span>
                 <i className="status-dot status-dot-muted" /> Not connected
               </span>
             </div>
             <small>API pending</small>
+=======
+              <strong>Local node</strong>
+              <span>
+                <i className="status-dot" /> Connected
+              </span>
+            </div>
+            <small>24 ms</small>
+>>>>>>> cd0f6f1 (Initial commit)
           </div>
           <button
             className={'nav-link settings-link ' + (active === 'Settings' ? 'nav-link-active' : '')}
@@ -374,9 +400,13 @@ function Topbar({
   setQuery,
   onMenu,
   wallet,
+<<<<<<< HEAD
   onWallet,
   themeMode,
   onThemeChange
+=======
+  onWallet
+>>>>>>> cd0f6f1 (Initial commit)
 }: {
   active: Section;
   query: string;
@@ -384,8 +414,11 @@ function Topbar({
   onMenu: () => void;
   wallet: Wallet | null;
   onWallet: () => void;
+<<<<<<< HEAD
   themeMode: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
+=======
+>>>>>>> cd0f6f1 (Initial commit)
 }) {
   return (
     <header className="topbar">
@@ -408,6 +441,7 @@ function Topbar({
           />
           <kbd>⌘ K</kbd>
         </label>
+<<<<<<< HEAD
         <button
           className="icon-button theme-toggle"
           onClick={() => onThemeChange(themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system')}
@@ -416,6 +450,8 @@ function Topbar({
         >
           {themeMode === 'light' ? <Sun size={17} /> : themeMode === 'dark' ? <Moon size={17} /> : <Monitor size={17} />}
         </button>
+=======
+>>>>>>> cd0f6f1 (Initial commit)
         <DemoTag>Local preview</DemoTag>
         <button className="icon-button notification-button" aria-label="Notifications">
           <Bell size={17} />
@@ -737,9 +773,15 @@ function Overview({ onSection }: { onSection: (value: Section) => void }) {
   return (
     <>
       <Heading
+<<<<<<< HEAD
         eyebrow="BLOCKCHAIN & DIGITAL ASSETS"
         title="Welcome to Nexora"
         description="Explore your blockchain workspace, network tools and exchange preview."
+=======
+        eyebrow="Saturday, October 24, 2026"
+        title="Good morning, trader"
+        description="Your Nexora workspace at a glance."
+>>>>>>> cd0f6f1 (Initial commit)
         action={
           <button className="button button-secondary" onClick={() => onSection('Markets')}>
             <CandlestickChart size={16} /> Explore markets
@@ -1620,8 +1662,11 @@ function SettingsView({
   compact,
   notifications,
   confirm,
+<<<<<<< HEAD
   themeMode,
   onThemeChange,
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   onCompact,
   onNotifications,
   onConfirm
@@ -1631,8 +1676,11 @@ function SettingsView({
   compact: boolean;
   notifications: boolean;
   confirm: boolean;
+<<<<<<< HEAD
   themeMode: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   onCompact: () => void;
   onNotifications: () => void;
   onConfirm: () => void;
@@ -1663,6 +1711,7 @@ function SettingsView({
                 </div>
               </div>
             </div>
+<<<<<<< HEAD
             <div className="setting-row theme-setting-row">
               <div>
                 <strong>Color theme</strong>
@@ -1682,6 +1731,8 @@ function SettingsView({
                 ))}
               </div>
             </div>
+=======
+>>>>>>> cd0f6f1 (Initial commit)
             <SettingRow
               title="Compact tables"
               detail="Reduce row spacing in data tables."
@@ -1780,11 +1831,15 @@ export default function TradingDashboard() {
   const [compactTables, setCompactTables] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [confirmOrders, setConfirmOrders] = useState(true);
+<<<<<<< HEAD
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   useEffect(() => {
     const id = window.sessionStorage.getItem(SESSION_KEY);
     setWallet(WALLETS.find((item) => item.id === id) ?? null);
   }, []);
+<<<<<<< HEAD
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: light)');
     const applyTheme = () => {
@@ -1804,6 +1859,8 @@ export default function TradingDashboard() {
     const saved = window.localStorage.getItem('nexora-theme');
     if (saved === 'system' || saved === 'light' || saved === 'dark') setThemeMode(saved);
   }, []);
+=======
+>>>>>>> cd0f6f1 (Initial commit)
   function chooseWallet(item: Wallet) {
     window.sessionStorage.setItem(SESSION_KEY, item.id);
     setWallet(item);
@@ -1840,8 +1897,11 @@ export default function TradingDashboard() {
           compact={compactTables}
           notifications={notifications}
           confirm={confirmOrders}
+<<<<<<< HEAD
           themeMode={themeMode}
           onThemeChange={changeTheme}
+=======
+>>>>>>> cd0f6f1 (Initial commit)
           onCompact={() => setCompactTables((value) => !value)}
           onNotifications={() => setNotifications((value) => !value)}
           onConfirm={() => setConfirmOrders((value) => !value)}
@@ -1867,8 +1927,11 @@ export default function TradingDashboard() {
             onMenu={() => setMobile(true)}
             wallet={wallet}
             onWallet={() => setWalletOpen((value) => !value)}
+<<<<<<< HEAD
             themeMode={themeMode}
             onThemeChange={changeTheme}
+=======
+>>>>>>> cd0f6f1 (Initial commit)
           />
           <main className="page-content">
             {content()}

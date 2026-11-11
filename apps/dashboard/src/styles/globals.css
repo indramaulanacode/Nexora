@@ -3182,6 +3182,7 @@ a:focus-visible {
     padding-left: 19px;
   }
 }
+<<<<<<< HEAD
 
 /* Nexora interface refinement — dark-first, accessible and responsive */
 :root {
@@ -3639,3 +3640,5 @@ html[data-theme='light'] .toast small { color: #718078; }
   .topbar-tools { gap: 8px; }
   .topbar-tools > .demo-tag { display: none; }
 }
+=======
+>>>>>>> cd0f6f1 (Initial commit)
