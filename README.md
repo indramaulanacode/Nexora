@@ -1,25 +1,52 @@
 # Nexora
 
-An independent blockchain network (**Nexora Core**) and a **simulated** cryptocurrency exchange
-(**Nexora Exchange**), built as a TypeScript monorepo. The full specification lives in
-[`NEXORA_DEVELOPMENT_PROMPT.md`](NEXORA_DEVELOPMENT_PROMPT.md).
+Nexora is a sovereign Layer-1 project with three code surfaces:
 
-> **This is a development prototype.** The native asset `NEX` is a provisional test ticker with **no
-> monetary value**. There is no issuance mechanism, no mining, no staking and no real transfers of
-> value. The exchange side is simulated. Nothing here is Byzantine fault tolerant, production-grade
-> or final — read [`docs/consensus-limitations.md`](docs/consensus-limitations.md) before drawing
-> any conclusion from a chain this code produces.
+- **`chain-sdk/` — canonical implementation.** A Cosmos SDK `v0.53.6` application backed by
+  CometBFT `v0.38.21`, with standard auth, bank, staking, distribution, slashing, governance,
+  mint, evidence, upgrade, and IBC module wiring. This is the implementation that matters.
+- **`packages/` — TypeScript development prototype/reference.** A deterministic ledger, storage,
+  and three-node development network with no production consensus.
+- **`chain/` — abandoned in-memory Go mock.** It has no Cosmos SDK dependencies and is kept only
+  as a reference; see [`chain/README.md`](chain/README.md).
+
+> **This is not a production network.** `NEX` is a provisional test ticker with **no monetary
+> value**. The canonical SDK app currently uses the development denomination `stake`; that is not
+> approved NEX tokenomics. The exchange module is a scaffold and rejects order messages with
+> `ErrOrderNotReady`. Nothing here is mainnet-ready. Read
+> [`docs/consensus-limitations.md`](docs/consensus-limitations.md) before drawing conclusions from
+> any chain this code produces.
 >
-> `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and `NEXORA_CLI_IMPLEMENTATION.md` describe a
-> Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
-> proposals, not a status record. [`MIGRATION.md`](MIGRATION.md) tracks the staged Cosmos
-> SDK/CometBFT migration and its acceptance gates: the pinned Phase 1 bootstrap in
-> `infrastructure/scripts/scaffold-cosmos-sdk.sh` is verified in CI, but no generated chain has ever
-> been committed, so it records a toolchain, not a completed migration.
-> `NEXORA_PROGRESS_REPORT.md` is superseded and says so. **This README and
-> `docs/consensus-limitations.md` are the only status records.**
+> **Verified status (2026-11-11):** from `chain-sdk/`, `go mod verify`, the test suite, the
+> race-enabled suite, `go vet`, and `make install` passed. A disposable single-validator node
+> initialized from fresh genesis, produced blocks, served RPC/gRPC/REST, accepted a bank
+> transaction, shut down gracefully, restarted, and preserved state. See
+> [`docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md) for
+> exact commands, exit codes, and commit SHA. CI on the same commit and a multi-validator testnet
+> remain outstanding.
+>
+> `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md`, and `NEXORA_CLI_IMPLEMENTATION.md` are design
+> proposals, not status records. [`MIGRATION.md`](MIGRATION.md) tracks the staged SDK/CometBFT
+> migration and its gates. `NEXORA_PROGRESS_REPORT.md` is superseded and says so.
 
-## What actually works today (Phases 1–4)
+## Canonical Cosmos SDK application (`chain-sdk/`)
+
+The following was executed locally against commit `0686336` and is recorded in the Phase 1 audit:
+
+- `go version`, `go mod verify`, `go test -mod=readonly ./...`,
+  `go test -mod=readonly -race ./...`, `go vet ./...`, and `make install` all passed.
+- `nexorad init` produced a fresh genesis; `genesis validate` accepted it.
+- A single validator produced blocks; RPC (`26657`), gRPC (`9090`), and REST (`1317`) responded.
+- A signed `MsgSend` transaction was included in a block and changed the recipient balance.
+- `SIGTERM` shut the node down cleanly; a restart reloaded state and continued from the previous
+  height without replaying from genesis.
+- The exchange query service responds over gRPC and REST, but the exchange message handlers are
+  still stubs. See the audit for the current REST path.
+
+**Not verified yet:** multi-validator consensus, staking/slashing/governance flows, the exchange
+matching engine, CI execution on this commit, and any mainnet configuration.
+
+## TypeScript prototype (Phases 1–4)
 
 - **Monorepo foundation** — npm workspaces, TypeScript project references, ESM, strict compiler
   flags, ESLint with type-aware rules, Prettier, Vitest.
@@ -65,9 +92,10 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
   three separate data directories, then forms the mesh, relays a transaction, shares one head, and
   restarts a node that had fallen three blocks behind.
 
-Not built yet: consensus beyond a documented single-validator simulation, the REST API, the explorer,
-and every part of the exchange. See [`docs/architecture.md`](docs/architecture.md) for the phase-by-phase
-status.
+Not built in the TypeScript prototype: consensus beyond a documented single-validator simulation,
+the REST API, the explorer, and every part of the exchange. See
+[`docs/architecture.md`](docs/architecture.md) for the phase-by-phase prototype status. The
+canonical SDK app in `chain-sdk/` is tracked separately in the Phase 1 audit.
 
 ## Requirements
 
@@ -117,6 +145,23 @@ than only the version developers happen to have installed.
 | `npm run test:acceptance`   | **Fails on purpose** — not implemented until Phases 6, 7 and 9                              |
 | `npm run reset:dev-data`    | Move `NEXORA_DATA_DIR` node directories aside; requires `--yes`, never deletes silently     |
 
+### Canonical Go chain commands
+
+Run these from `chain-sdk/`:
+
+| Command                                                 | What it does                                                     |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| `go test -mod=readonly ./...`                           | Unit/integration tests for the app and exchange packages         |
+| `go test -mod=readonly -race ./...`                     | The same suite with the race detector                            |
+| `go vet ./...`                                          | Static vet checks                                                |
+| `make install`                                          | Verify modules and install `nexorad` into `$(go env GOPATH)/bin` |
+| `nexorad init <moniker> --chain-id <id> --home <dir>`   | Create a disposable local genesis                                |
+| `nexorad start --home <dir> --api.enable --grpc.enable` | Start the node locally                                           |
+
+`make test` currently fails in its `govulncheck` step because the Makefile uses an invalid
+`go tool …@latest` invocation. That is a Phase 6 tooling fix; the acceptance commands above do not
+depend on it.
+
 The remaining gated test command exists so that no one can report a green "acceptance" run for a suite
 that was never written. Starting three nodes by hand:
 
@@ -145,6 +190,10 @@ and `test:network` can claim three of them talked.
 ## Layout
 
 ```
+chain-sdk/               canonical Cosmos SDK v0.53.6 + CometBFT v0.38.21 application
+  app/                   app wiring, module registration, genesis, config
+  cmd/nexorad/           node and client CLI
+  x/exchange/            exchange protobuf/wiring scaffold (no matching engine yet)
 packages/
   shared-types/          all typed structures (no logic, no dependencies)
   config/                environment validation, token units, protocol limits, genesis parsing
@@ -157,11 +206,11 @@ packages/
   sdk-js/                33-line client for the Go mock's endpoints — not usable against a real node
 apps/dashboard/          Next.js 16 auth screens + /api/auth routes; the trading UI builds but calls
                          endpoints no real node serves
-chain/                   in-memory Go mock; not a Cosmos SDK chain. Read chain/README.md
+chain/                   abandoned in-memory Go mock; not a Cosmos SDK chain. Read chain/README.md
 tests/unit/              Vitest unit tests (aliased to package sources)
 tests/integration/       Vitest integration tests: real directories, real sockets
 scripts/                 smoke.ts, smoke-persistence.ts, smoke-network.ts, run-node.ts
-docs/                    architecture, hashing, persistence, P2P, consensus limitations
+docs/                    architecture, hashing, persistence, P2P, consensus limitations, Phase 1 audit
 infrastructure/scripts/  phase gate, build clean, dev-data reset helpers
 ```
 
@@ -219,14 +268,20 @@ Reusable password hashing, JWT validation, the `AuthService`, HTTP handlers, and
   fixed only in Next 16.3+, and Tailwind 3.x pulled in `braces`, which has no patched release. Both
   are gone because the dashboard now runs Next 16 and Tailwind 4 — the gate was not narrowed to
   production dependencies.
+- The canonical `chain-sdk/` app delegates consensus to CometBFT and transaction signing to the
+  Cosmos SDK. Local test keys created during verification lived only in a disposable `/tmp` home and
+  were never committed. No production keys, mnemonics, or genesis files belong in this repository.
 
 ## Reading order for a new contributor
 
-1. [`docs/architecture.md`](docs/architecture.md) — module boundaries and what each phase owns.
-2. [`docs/hashing-and-serialization.md`](docs/hashing-and-serialization.md) — exactly what gets hashed.
-3. [`docs/persistence-and-recovery.md`](docs/persistence-and-recovery.md) — what gets stored and how a
+1. [`docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md) — what was
+   actually built, started, and tested in the canonical SDK app.
+2. [`MIGRATION.md`](MIGRATION.md) — the staged migration gates and current Phase 1 status.
+3. [`docs/architecture.md`](docs/architecture.md) — TypeScript prototype module boundaries and phases.
+4. [`docs/hashing-and-serialization.md`](docs/hashing-and-serialization.md) — exactly what gets hashed.
+5. [`docs/persistence-and-recovery.md`](docs/persistence-and-recovery.md) — what gets stored and how a
    damaged directory is recovered.
-4. [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md) — the wire protocol, peer table
+6. [`docs/p2p-networking-and-sync.md`](docs/p2p-networking-and-sync.md) — the wire protocol, peer table
    and what synchronization does and refuses to do.
-5. [`docs/consensus-limitations.md`](docs/consensus-limitations.md) — what this chain is _not_.
-6. `packages/blockchain-core/src/` — the rules themselves.
+7. [`docs/consensus-limitations.md`](docs/consensus-limitations.md) — what the prototype chain is _not_.
+8. `packages/blockchain-core/src/` — the rules themselves.

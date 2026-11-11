@@ -1,9 +1,18 @@
 # Nexora Core — consensus limitations (read before trusting a chain)
 
-Nexora Core implements **block validation, ledger state transitions, durable development storage and a
-three-node development network**, plus the small consensus _vocabulary_ those rules need. It does
-**not** implement a consensus protocol. Nothing in this repository may be described as Byzantine fault
-tolerant, production-grade, or final.
+> **Scope:** this document describes the TypeScript prototype under `packages/` (and, by extension,
+> the legacy `chain/` mock). The canonical implementation is `chain-sdk/`, a Cosmos SDK application
+> that delegates consensus to CometBFT instead of implementing its own. Its verified local Phase 1
+> state is in [`PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md).
+>
+> A single-validator local node proved startup, block production, restart, and state persistence. It
+> does **not** prove Byzantine fault tolerance, multi-validator liveness, or finality guarantees in
+> an adversarial network. Neither code surface is mainnet-ready.
+
+The TypeScript prototype implements **block validation, ledger state transitions, durable development
+storage and a three-node development network**, plus the small consensus _vocabulary_ those rules
+need. It does **not** implement a consensus protocol. The prototype must not be described as
+Byzantine fault tolerant, production-grade, or final.
 
 ## What is actually implemented
 
@@ -77,9 +86,18 @@ point prints it. Fees are burned or paid to a configured recipient — never min
 fixed by the genesis allocation and re-checked after every block:
 `sum(balances) + burnedFees === totalSupplyBaseUnits`.
 
+The canonical SDK app is in the same position: its current `stake` denomination is a development
+placeholder, not approved NEX tokenomics. Genesis supply, denomination, exponent, fee policy, and
+validator allocations must be decided and reviewed in Phase 2 before any testnet is described as
+final.
+
 ## What a real consensus engine would replace
 
 `ChainParams` (rules), `validateBlock` (verification) and `applyBlock` (transition) are the only
-three surfaces a consensus engine touches. They are deliberately free of I/O, so Phase 5+ can swap
-`single-validator-dev` for a committee protocol without changing transaction or block validation.
-Any claim of BFT or finality must come with the tests that demonstrate it, at that point — not here.
+three surfaces a consensus engine touches. They are deliberately free of I/O, so the prototype could
+be replaced without changing transaction or block validation.
+
+The canonical `chain-sdk/` app already uses CometBFT as its consensus engine; it does not reuse the
+prototype's `single-validator-dev` rule. Any claim of BFT, finality, or multi-validator fault
+tolerance for `chain-sdk/` still requires the tests that demonstrate it. A single-node local run is
+not such a test.

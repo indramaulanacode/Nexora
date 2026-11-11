@@ -56,6 +56,12 @@ Phase 1 can be marked complete only when all of these are true on the same commi
 - A developer initializes and starts the generated node locally and verifies that CometBFT commits blocks.
 - The generated source and dependency checksums are reviewed and committed; the build artifact alone is not the source of record.
 
+An independent local re-verification on 2026-11-11 (commit `0686336`) repeated the acceptance
+commands, fresh genesis validation, single-node block production, RPC/gRPC/REST, a signed bank
+transaction, graceful shutdown, restart, and state persistence. That run is recorded in
+[`PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md). It also found that
+`make test` fails in its invalid `govulncheck` invocation; that is a Phase 6 tooling item.
+
 The verification claimed on 2026-10-24 was re-run and **confirmed against the committed `chain-sdk/` source**
 later the same day, on a workstation that now has the pinned toolchain. Results, all from commands that
 finished successfully:

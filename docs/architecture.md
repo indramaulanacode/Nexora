@@ -3,6 +3,28 @@
 This document describes **what exists in the repository today**, then the target structure. It is a
 rule of this project that documentation reflects implemented features, not planned ones.
 
+> **Scope:** the phase table and package descriptions below describe the TypeScript prototype under
+> `packages/` and the legacy `chain/` mock. The canonical implementation is now `chain-sdk/`, a
+> Cosmos SDK `v0.53.6` application backed by CometBFT `v0.38.21`. Its verified local Phase 1 state
+> is recorded in [`PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md).
+> Do not apply the prototype's "no consensus protocol" limitation to `chain-sdk/`.
+
+## Canonical SDK implementation
+
+`chain-sdk/` is an SDK application, not a custom consensus engine:
+
+- `app/app_config.go` registers auth, bank, staking, distribution, slashing, governance, mint,
+  consensus, evidence, authz, feegrant, group, NFT, upgrade, circuit, params, epochs, IBC, and the
+  Nexora exchange module.
+- `cmd/nexorad/` provides `init`, `start`, genesis, key, query, and transaction commands.
+- `x/exchange/` has protobuf message/query services and a collections-backed params item. Its
+  `MsgPlaceOrder` and `MsgCancelOrder` handlers are stubs that validate input and return
+  `ErrOrderNotReady`.
+- A disposable single-validator node produced blocks and served RPC, gRPC, and REST. Multi-validator
+  operation and the exchange business logic are not implemented or verified yet.
+
+The prototype sections below remain accurate for `packages/` and `chain/`.
+
 ## Status at a glance
 
 | Spec phase                    | State                  | What exists here                                                                                                                                                                                                                                                                                                                                                                                                                              |

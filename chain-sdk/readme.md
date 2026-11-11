@@ -1,5 +1,18 @@
 # nexora
-**nexora** is a blockchain built using Cosmos SDK and Tendermint and created with [Ignite CLI](https://ignite.com/cli).
+**nexora** is a Cosmos SDK `v0.53.6` application backed by CometBFT `v0.38.21`, created with
+[Ignite CLI](https://ignite.com/cli). It is the canonical Go implementation for this repository.
+
+## Verified local status
+
+`go mod verify`, `go test -mod=readonly ./...`, `go test -mod=readonly -race ./...`, `go vet ./...`,
+and `make install` passed on 2026-11-11. A disposable single-validator node initialized from fresh
+genesis, produced blocks, served RPC/gRPC/REST, accepted a bank transaction, restarted, and preserved
+state. Exact commands, exit codes, and the verified commit are in
+[`../docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](../docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md).
+
+The exchange module is still a scaffold: order messages validate input and return
+`ErrOrderNotReady`. CI on the verified commit and a multi-validator testnet are outstanding. This is
+not a mainnet-ready chain, and `stake` is a development denomination, not approved NEX tokenomics.
 
 ## Get started
 

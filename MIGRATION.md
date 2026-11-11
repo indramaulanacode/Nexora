@@ -1,25 +1,25 @@
 # Nexora Blockchain Migration Plan
 
-**Status as of 2026-10-22: migration in progress; Cosmos SDK cutover is NOT complete.**
+**Status as of 2026-11-11: migration in progress; the Cosmos SDK application builds and runs, but the cutover is NOT complete.**
 
-This file is the source of truth for migrating the current prototype to a sovereign Cosmos SDK application backed by CometBFT. The previous version of this document said the L1 migration had completed. Repository inspection shows that statement was premature, so it has been replaced with the verified status and staged acceptance gates below.
+This file is the source of truth for migrating the prototype to a sovereign Cosmos SDK application backed by CometBFT. The previous version of this document said the L1 migration had completed. Repository inspection showed that statement was premature, so it has been replaced with the verified status and staged acceptance gates below.
 
-What actually runs today is the TypeScript monorepo under `packages/`. Its state is recorded in [`README.md`](README.md) and its limits in [`docs/consensus-limitations.md`](docs/consensus-limitations.md); this file is not a status record for that code, only for the migration.
+The canonical Go implementation is now `chain-sdk/`. It is a Cosmos SDK `v0.53.6` application using CometBFT `v0.38.21`; its local Phase 1 evidence is in [`docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md). The TypeScript monorepo under `packages/` and the old in-memory Go mock under `chain/` remain reference/prototype code. They are not the production consensus implementation.
 
 ## Current-state assessment
 
 The repository currently contains both the TypeScript development-chain prototype and a Go prototype under `chain/`. The Go implementation is not yet an official Cosmos SDK/CometBFT application. [`chain/README.md`](chain/README.md) carries the per-file evidence for that conclusion.
 
-| Area                 | Observed current state                                                                                                                                                                                                    | Required target                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| SDK and consensus    | `chain/go.mod` declares only the module and Go version; no Cosmos SDK or CometBFT modules are declared there.                                                                                                             | Pinned Cosmos SDK application using CometBFT through the SDK.                                                              |
-| App lifecycle        | `chain/app/app.go` keeps a mempool and block slice in process memory, uses a placeholder previous hash, does not run consensus, and its `App.Run()` and `App.Close()` return `nil` without doing anything.                | SDK `BaseApp`, mounted persistent stores, genesis, transaction decoding and deterministic block execution.                 |
-| Exchange state       | `chain/x/exchange/keeper/keeper.go` stores order books in a Go map guarded by a mutex.                                                                                                                                    | SDK KVStore-backed state with deterministic keys and encoding.                                                             |
-| Order arithmetic     | `chain/x/exchange/handler.go` uses `float64` for prices and quantities.                                                                                                                                                   | Exact fixed-point/integer representation; no floating-point arithmetic for consensus state or balances.                    |
-| Transaction contract | Transactions in the Go prototype are unsigned and carry no sequence or fee, and `chain/proto/nexora/exchange/tx.proto` is not, by itself, evidence that generated SDK-compatible messages and message services are wired. | Versioned protobuf definitions, generated code, signer/authority validation, message and query services.                   |
-| Bank and escrow      | The current prototype does not wire the exchange to the official Cosmos SDK bank keeper.                                                                                                                                  | Atomic fund reservation, settlement, cancellation/refund and fee handling through keeper interfaces.                       |
-| Networking           | The current in-process app is not a validated multi-validator CometBFT network.                                                                                                                                           | Local single-node SDK app first, then a disposable multi-validator testnet.                                                |
-| Build artifact       | `chain/nexorad` was checked in as a prebuilt binary; it is untracked and ignored now, but the blob remains in history.                                                                                                    | Reproducible source-based builds; never treat a committed binary as proof that the current source builds or has consensus. |
+| Area                 | Observed current state                                                                                                                                                                                      | Required target                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| SDK and consensus    | `chain-sdk/go.mod` pins Cosmos SDK `v0.53.6`, CometBFT `v0.38.21`, and IBC-Go `v10.4.0`. `chain/` still has no SDK dependencies and is only a reference mock.                                               | Keep the pinned SDK application building reproducibly; do not mix release lines.                                           |
+| App lifecycle        | `chain-sdk/app` uses the SDK runtime app builder, persistent stores, genesis init, and CometBFT startup. A single validator produced blocks, shut down, restarted, and retained state.                      | Keep app lifecycle verified in CI; add multi-validator lifecycle coverage.                                                 |
+| Exchange state       | `chain-sdk/x/exchange` has a collections-backed params item and genesis wiring, but no persistent order book. `chain/x/exchange/keeper` still uses an in-memory Go map.                                     | SDK KVStore-backed order state with deterministic keys and encoding.                                                       |
+| Order arithmetic     | `chain/x/exchange/handler.go` uses `float64` for prices and quantities. The SDK scaffold validates canonical string-encoded integer values and does not match orders yet.                                   | Exact fixed-point/integer representation; no floating-point arithmetic for consensus state or balances.                    |
+| Transaction contract | `chain-sdk` has generated protobuf messages, message/query services, signer validation, and a gRPC/REST query path. `MsgPlaceOrder` and `MsgCancelOrder` validate input and then return `ErrOrderNotReady`. | Implement order placement/cancellation state transitions after Phase 1 acceptance.                                         |
+| Bank and escrow      | The exchange keeper receives a bank-keeper interface, but no order path reserves, settles, or refunds funds.                                                                                                | Atomic fund reservation, settlement, cancellation/refund and fee handling through keeper interfaces.                       |
+| Networking           | A single-node CometBFT network was verified locally with RPC, gRPC, and REST. No multi-validator network has been run.                                                                                      | Disposable multi-validator testnet with convergence, restart, and failure tests.                                           |
+| Build artifact       | `chain/nexorad` was checked in as a prebuilt binary; it is untracked and ignored now, but the blob remains in history.                                                                                      | Reproducible source-based builds; never treat a committed binary as proof that the current source builds or has consensus. |
 
 No mainnet cutover, live validator network, account-state importer, wallet compatibility, or production exchange security review is claimed.
 
@@ -45,7 +45,7 @@ The `chain/nexorad` binary must not be used as a substitute for building the sou
 
 ## Phase 1 — Toolchain and initial SDK scaffold
 
-**Status: local scaffold, test, build, and block-production checks passed on 2026-10-24; generated source is exposed for review. Keep Phase 1 open until source review and CI validate the same change.**
+**Status: local acceptance gates re-verified on 2026-11-11 at commit `0686336`; the generated source is committed. Keep Phase 1 open until CI runs on the same commit.**
 
 ### Selected stable toolchain
 
@@ -78,7 +78,27 @@ ignite version
 
 The dedicated [Cosmos SDK scaffold workflow](.github/workflows/cosmos-sdk-scaffold.yml) runs generation, tests, and build for relevant pull requests and can be manually dispatched. It is designed to upload the generated scaffold as a short-retention artifact for review; this artifact is not a replacement for committing reviewed source code.
 
-**Current validation status:** local dependency resolution, `go test ./...`, `go build ./...`, fresh development genesis initialization, and CometBFT block production have passed. After rebuilding and restarting with the current source, the local node reached height 34 with `catching_up: false`. GitHub Actions runs previously seen for this repository returned `startup_failure` with zero jobs, so CI validation remains outstanding. Phase 1 is not complete until source review and CI pass on the same change. The custom `chain/app` remains a simulation and must not be described as a production L1.
+**Current validation status (2026-11-11, commit `0686336`):**
+
+| Check                                        | Result                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `go version`                                 | `go1.26.10 linux/amd64` (auto-selected by the module's toolchain directive) |
+| `go mod verify`                              | `all modules verified`                                                      |
+| `go test -mod=readonly ./...`                | pass                                                                        |
+| `go test -mod=readonly -race -count=1 ./...` | pass                                                                        |
+| `go vet ./...`                               | pass                                                                        |
+| `make install`                               | pass; `nexorad` installed                                                   |
+| Fresh genesis + `genesis validate`           | pass                                                                        |
+| Single-node start + block production         | pass; height reached 86 before shutdown                                     |
+| RPC / gRPC / REST                            | pass on ports `26657` / `9090` / `1317`                                     |
+| Signed `MsgSend` transaction                 | included; recipient balance changed                                         |
+| Graceful stop + restart                      | pass; state and balance persisted, height continued                         |
+| `make test`                                  | **fails** at its invalid `govulncheck` invocation (Phase 6 tooling fix)     |
+
+CI has not been executed from this workstation. Phase 1 is not complete until the same commands run
+on the same commit in CI. Multi-validator consensus, staking/slashing/governance flows, and the
+exchange matching engine remain unverified. The legacy `chain/app` remains an in-memory simulation
+and the exchange remains a scaffold; neither may be described as production code.
 
 ## Phase 2 — Protobuf and transaction API
 
