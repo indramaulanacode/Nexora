@@ -1,86 +1,88 @@
 # Phase 1 — Cosmos SDK Foundation Audit
 
-**Branch:** `chore/phase-1-sdk-foundation-audit`  
-**Base:** `main`  
-**Audit type:** Static source inspection only  
-**Runtime verification:** Not performed in this audit
+**Repository:** `indramaulanacode/Nexora`  
+**Base commit inspected:** `102d4916e2235425fac4c8048f12d7fc17491794` (`main`)  
+**Audit branch:** `chore/phase-1-sdk-ci-docs-reconcile`  
+**Audit type:** Static source and repository metadata inspection  
+**Runtime verification in this audit:** Not performed
 
-## 1. Findings
+## 1. Executive finding
 
-The repository contains a Go application under `chain-sdk/`, including:
+The repository now contains a committed Cosmos SDK application under `chain-sdk/`. The root README and the previous migration status text incorrectly said that no generated SDK chain had been committed. This audit corrects that documentation mismatch.
 
-- `chain-sdk/go.mod`
-- `chain-sdk/app/app.go`
-- `chain-sdk/app/app_config.go`
+The presence of SDK imports and application wiring proves that an SDK application source tree exists. It does **not** prove that the current commit builds, passes tests, initializes genesis, starts a node, persists state across restart, or reaches multi-validator consensus.
+
+## 2. Source evidence
+
+Observed files include:
+
+- `chain-sdk/go.mod` and `chain-sdk/go.sum`
+- `chain-sdk/app/app.go` and `chain-sdk/app/app_config.go`
 - `chain-sdk/x/exchange/keeper/`
 - `chain-sdk/x/exchange/types/`
 - `chain-sdk/config.yml`
+- `chain-sdk/Makefile`
 
-The app source imports Cosmos SDK runtime and keeper packages and configures standard modules including auth, bank, staking, distribution, slashing, governance, mint, and IBC. This is evidence of an SDK application codebase, but static inspection alone does not prove that it builds, initializes genesis, starts a node, or reaches multi-validator consensus.
+The app source imports Cosmos SDK runtime, baseapp, standard keepers and IBC-Go modules, and wires the exchange module into the application configuration.
 
-### Pinned dependencies observed
+## 3. Pinned dependencies observed
 
-| Component | Version in `chain-sdk/go.mod` |
-|---|---:|
-| Go directive | 1.26.7 |
-| Go toolchain | 1.26.10 |
-| Cosmos SDK | 0.53.6 |
-| CometBFT | 0.38.21 |
-| IBC-Go | 10.4.0 |
-| Buf | 1.75.0 (indirect dependency) |
+| Component | Version |
+| --- | ---: |
+| Go directive | `1.26.7` |
+| Go toolchain | `1.26.10` |
+| Cosmos SDK | `v0.53.6` |
+| CometBFT | `v0.38.21` |
+| IBC-Go | `v10.4.0` |
+| Buf | `v1.75.0` (indirect dependency) |
 
-Do not upgrade these versions as part of an unrelated feature change. First establish a reproducible build and check the official compatibility/release guidance.
+Do not upgrade these versions as part of an unrelated repair. First establish a reproducible build and check the official compatibility/release guidance. Cosmos SDK v0.53.6's release notes identify CometBFT v0.38.21 as its dependency update. <https://github.com/cosmos/cosmos-sdk/blob/main/CHANGELOG.md>
 
-## 2. Documentation reconciliation required
+## 4. Findings and boundaries
 
-The root `README.md` currently says the Cosmos SDK application is not implemented and that no generated chain has been committed. `MIGRATION.md` also describes the older `chain/` prototype as the only Go implementation and says it is not an SDK app.
+### Documentation
 
-However, the current `main` tree contains a separate `chain-sdk/` directory with SDK imports, application wiring, and an exchange module scaffold.
+- Root `README.md` previously said the SDK application was not implemented and no generated chain had been committed.
+- `MIGRATION.md` described the older `chain/` simulation as the only Go implementation.
+- Both statements were stale because `chain-sdk/` is present on `main`.
 
-These statements are not aligned. Do not mark the migration complete yet. Update the status documents only after the build, genesis, local-node, and test acceptance gates below have been run against the exact commit.
+### Configuration
 
-## 3. Configuration risks
+The current `chain-sdk/config.yml` uses `default_denom: stake` and development allocations. This is not an approved NEX tokenomics specification. Before testnet or mainnet configuration is finalized, decide the base denomination, display denomination, decimal exponent, genesis supply, validator allocation, faucet policy, and chain ID. Do not silently rename `stake` to `nex` without checking genesis, CLI, wallet, fee and test dependencies.
 
-The current `chain-sdk/config.yml` uses:
+### Exchange
 
-- `default_denom: stake`
-- development accounts funded with `token` and `stake`
-- development validator allocations using `stake`
+The inspected exchange keeper has a collections-backed params item and a bank keeper interface. The inspected message-server wrapper does not implement order placement, cancellation, matching or settlement. Keep the exchange classified as a scaffold until its message/query contracts, state transitions, escrow behavior and tests are verified.
 
-This is a development configuration, not an approved NEX tokenomics specification. Before testnet or mainnet configuration is finalized, explicitly decide the native base denomination, display denomination, decimal exponent, genesis supply, validator allocation, faucet policy, and chain ID. Do not silently rename `stake` to `nex` without checking all genesis, CLI, wallet, fee, and test dependencies.
+### CI
 
-## 4. Exchange module status
+The root TypeScript workflow does not test `chain-sdk/`. A separate Cosmos SDK scaffold workflow exists, but it runs the generator script for selected paths rather than testing the already-committed SDK source on every `chain-sdk/**` change. The latest observed repository Actions runs ended with `startup_failure` and no allocated jobs. This audit cannot attribute that infrastructure failure to a source-code defect or fix GitHub-hosted runner entitlement through a code change.
 
-Static inspection of `chain-sdk/x/exchange/keeper/keeper.go` shows a collections-backed params item and a bank keeper interface. The inspected `msg_server.go` contains only the message-server wrapper and interface assertion; no order placement, cancellation, matching, or settlement handlers were present in that file.
+## 5. Acceptance gates
 
-Therefore the exchange must still be treated as a scaffold until its message/query contracts, state transitions, escrow behavior, and tests are verified.
-
-## 5. Required acceptance gates
-
-Run from `chain-sdk/` on the target Go toolchain:
+Run from `chain-sdk/` on Go `1.26.10` and record exact commit SHA, environment, command and result:
 
 1. `go version`
 2. `go mod verify`
-3. `go test -mod=readonly ./...`
-4. `go test -mod=readonly -race ./...`
-5. `go vet ./...`
-6. `make install`
-7. Initialize a fresh development node using the repository's documented CLI/configuration.
-8. Start the node and verify block production, RPC, REST, and gRPC endpoints as applicable.
+3. `go test -mod=readonly -timeout 30m ./...`
+4. `go test -mod=readonly -race -timeout 30m ./...`
+5. `go vet -mod=readonly ./...`
+6. `go build -mod=readonly ./...`
+7. Initialize a fresh disposable development node.
+8. Start the node and verify block production and RPC/gRPC endpoints as applicable.
 9. Stop and restart the node; verify state persistence.
-10. Run a disposable multi-validator test only after single-node acceptance succeeds.
+10. Only after single-node acceptance, run a disposable multi-validator test and verify state convergence.
 
-Record the exact commit SHA, command, environment, and result. A static source review is not a substitute for these checks.
+A workflow definition is not evidence that these commands passed. A static source review is not a substitute for runtime acceptance.
 
-## 6. Next implementation sequence
+## 6. Scope of this repair
 
-- [ ] Verify the actual build and test status of `chain-sdk/`.
-- [ ] Reconcile README and migration documentation with the current tree.
-- [ ] Define and document NEX denomination and testnet-only token parameters.
-- [ ] Verify genesis and single-node lifecycle.
-- [ ] Add integration coverage for staking and bank transactions.
-- [ ] Implement exchange message/query services only after the chain foundation passes.
+- Reconcile the README and migration status with the committed `chain-sdk/` source.
+- Add a dedicated GitHub Actions workflow to test and build `chain-sdk/` on relevant changes.
+- Preserve the TypeScript prototype and legacy Go simulation.
+- Do not change chain state, database contents, tokenomics, consensus parameters, or exchange behavior.
+- Do not merge or claim Phase 1 complete until the acceptance gates pass.
 
 ## 7. Safety boundary
 
-This branch is an audit baseline. No mainnet launch, real-value NEX asset, production validator network, production exchange, or security audit is claimed. Keep all initial validation on disposable local development data.
+No mainnet launch, real-value NEX asset, production validator network, production exchange, or independent security audit is claimed. Keep all initial validation on disposable local development data.

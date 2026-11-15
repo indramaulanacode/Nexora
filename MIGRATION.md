@@ -8,18 +8,17 @@ What actually runs today is the TypeScript monorepo under `packages/`. Its state
 
 ## Current-state assessment
 
-The repository currently contains both the TypeScript development-chain prototype and a Go prototype under `chain/`. The Go implementation is not yet an official Cosmos SDK/CometBFT application. [`chain/README.md`](chain/README.md) carries the per-file evidence for that conclusion.
+The repository contains three distinct code areas: the TypeScript development-chain prototype under `packages/`, the older Go simulation under `chain/`, and a committed Cosmos SDK application under `chain-sdk/`. The older Go simulation is not a Cosmos SDK application. The newer `chain-sdk/` source imports Cosmos SDK runtime/keeper packages and CometBFT-compatible SDK dependencies; this establishes that an SDK application codebase exists, not that the current revision has passed build, genesis, node lifecycle, or multi-validator acceptance. See [`docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md).
 
-| Area                 | Observed current state                                                                                                                                                                                                    | Required target                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| SDK and consensus    | `chain/go.mod` declares only the module and Go version; no Cosmos SDK or CometBFT modules are declared there.                                                                                                             | Pinned Cosmos SDK application using CometBFT through the SDK.                                                              |
-| App lifecycle        | `chain/app/app.go` keeps a mempool and block slice in process memory, uses a placeholder previous hash, does not run consensus, and its `App.Run()` and `App.Close()` return `nil` without doing anything.                | SDK `BaseApp`, mounted persistent stores, genesis, transaction decoding and deterministic block execution.                 |
-| Exchange state       | `chain/x/exchange/keeper/keeper.go` stores order books in a Go map guarded by a mutex.                                                                                                                                    | SDK KVStore-backed state with deterministic keys and encoding.                                                             |
-| Order arithmetic     | `chain/x/exchange/handler.go` uses `float64` for prices and quantities.                                                                                                                                                   | Exact fixed-point/integer representation; no floating-point arithmetic for consensus state or balances.                    |
-| Transaction contract | Transactions in the Go prototype are unsigned and carry no sequence or fee, and `chain/proto/nexora/exchange/tx.proto` is not, by itself, evidence that generated SDK-compatible messages and message services are wired. | Versioned protobuf definitions, generated code, signer/authority validation, message and query services.                   |
-| Bank and escrow      | The current prototype does not wire the exchange to the official Cosmos SDK bank keeper.                                                                                                                                  | Atomic fund reservation, settlement, cancellation/refund and fee handling through keeper interfaces.                       |
-| Networking           | The current in-process app is not a validated multi-validator CometBFT network.                                                                                                                                           | Local single-node SDK app first, then a disposable multi-validator testnet.                                                |
-| Build artifact       | `chain/nexorad` was checked in as a prebuilt binary; it is untracked and ignored now, but the blob remains in history.                                                                                                    | Reproducible source-based builds; never treat a committed binary as proof that the current source builds or has consensus. |
+| Area | Observed current state | Required target |
+| --- | --- | --- |
+| TypeScript prototype | Development chain and P2P simulation; no BFT consensus or production asset. | Retain as reference/client tooling until a deliberate cutover. |
+| Legacy Go simulation | `chain/` is an in-process prototype and is not the SDK app. | Retain for reference; do not use as production consensus. |
+| Cosmos SDK app | `chain-sdk/` contains app wiring, standard SDK modules, IBC wiring, and an exchange module scaffold. Dependencies are pinned in `chain-sdk/go.mod`. | Reproducible build, passing tests, genesis validation, node lifecycle and restart checks on the reviewed commit. |
+| Exchange module | Collections-backed keeper scaffold and bank keeper interface exist; the inspected message server still returns not-ready errors. | Persistent order book, deterministic matching, escrow and settlement with invariant tests. |
+| Token configuration | `chain-sdk/config.yml` currently uses development denomination `stake`; this is not approved NEX tokenomics. | Explicitly decide base/display denom, exponent, genesis supply, validator allocation, faucet policy and chain ID. |
+| Network | SDK app source exists, but a disposable multi-validator network has not been established by the current audit. | Single-node acceptance first, then at least three disposable validators with state convergence. |
+| Build/CI evidence | The latest observed GitHub Actions run ended in `startup_failure` before jobs were allocated. | Run the SDK test/build workflow successfully on the exact PR commit, or record a reproducible local run when hosted Actions capacity is unavailable. |
 
 No mainnet cutover, live validator network, account-state importer, wallet compatibility, or production exchange security review is claimed.
 
@@ -45,7 +44,7 @@ The `chain/nexorad` binary must not be used as a substitute for building the sou
 
 ## Phase 1 — Toolchain and initial SDK scaffold
 
-**Status: local scaffold, test, build, and block-production checks passed on 2026-10-24; generated source is exposed for review. Keep Phase 1 open until source review and CI validate the same change.**
+**Status: Cosmos SDK source is committed under `chain-sdk/`; Phase 1 remains OPEN. Historical local verification is documented in `docs/cosmos-sdk-scaffold.md`, but the current main commit has not been re-run through the complete acceptance suite in this audit. GitHub Actions has recently failed at startup before allocating jobs, so CI evidence is still missing.**
 
 ### Selected stable toolchain
 
@@ -78,7 +77,7 @@ ignite version
 
 The dedicated [Cosmos SDK scaffold workflow](.github/workflows/cosmos-sdk-scaffold.yml) runs generation, tests, and build for relevant pull requests and can be manually dispatched. It is designed to upload the generated scaffold as a short-retention artifact for review; this artifact is not a replacement for committing reviewed source code.
 
-**Current validation status:** local dependency resolution, `go test ./...`, `go build ./...`, fresh development genesis initialization, and CometBFT block production have passed. After rebuilding and restarting with the current source, the local node reached height 34 with `catching_up: false`. GitHub Actions runs previously seen for this repository returned `startup_failure` with zero jobs, so CI validation remains outstanding. Phase 1 is not complete until source review and CI pass on the same change. The custom `chain/app` remains a simulation and must not be described as a production L1.
+**Current validation status:** local dependency resolution, `go test ./...`, `go build ./...`, fresh development genesis initialization, and CometBFT block production have passed. After rebuilding and restarting with the current source, the local node reached height 34 with `catching_up: false`. GitHub Actions runs previously seen for this repository returned `startup_failure` with zero jobs, so CI validation remains outstanding. Phase 1 is not complete until source review and CI pass on the same change. The legacy `chain/app` remains a simulation and must not be described as a production L1. The actual SDK app is `chain-sdk/`; its committed source is not, by itself, proof of production readiness.
 
 ## Phase 2 — Protobuf and transaction API
 
