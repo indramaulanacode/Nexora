@@ -4,20 +4,20 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
 (**Nexora Exchange**), built as a TypeScript monorepo. The full specification lives in
 [`NEXORA_DEVELOPMENT_PROMPT.md`](NEXORA_DEVELOPMENT_PROMPT.md).
 
-> **This is a development prototype.** The native asset `NEX` is a provisional test ticker with **no
-> monetary value**. There is no issuance mechanism, no mining, no staking and no real transfers of
-> value. The exchange side is simulated. Nothing here is Byzantine fault tolerant, production-grade
-> or final — read [`docs/consensus-limitations.md`](docs/consensus-limitations.md) before drawing
-> any conclusion from a chain this code produces.
+> **Development status:** this repository contains two separate blockchain implementations.
+> The TypeScript chain under `packages/` remains a development prototype: its `NEX` ticker has
+> **no monetary value**, and its networking does not provide Byzantine fault-tolerant consensus.
+> The Go application under `chain-sdk/` is now committed source built on Cosmos SDK and CometBFT,
+> but it is still an experimental foundation. Its presence does not prove that the current commit
+> builds, passes tests, completes genesis, or operates a multi-validator network. The exchange module
+> is a scaffold; matching and settlement are not implemented.
 >
-> `NEXORA_L1_SPEC.md`, `NEXORA_L1_ENGINEER_PROMPT.md` and `NEXORA_CLI_IMPLEMENTATION.md` describe a
-> Go + Cosmos SDK "sovereign L1" that is **not implemented in this repository** — they are design
-> proposals, not a status record. [`MIGRATION.md`](MIGRATION.md) tracks the staged Cosmos
-> SDK/CometBFT migration and its acceptance gates: the pinned Phase 1 bootstrap in
-> `infrastructure/scripts/scaffold-cosmos-sdk.sh` is verified in CI, but no generated chain has ever
-> been committed, so it records a toolchain, not a completed migration.
-> `NEXORA_PROGRESS_REPORT.md` is superseded and says so. **This README and
-> `docs/consensus-limitations.md` are the only status records.**
+> The Go SDK application is distinct from the older Go simulation under `chain/`. Keep the
+> TypeScript prototype and simulation as references; do not treat either as the production consensus
+> implementation. See [`MIGRATION.md`](MIGRATION.md) and
+> [`docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md`](docs/PHASE1_COSMOS_SDK_FOUNDATION_AUDIT.md)
+> for the current evidence and acceptance gates. No mainnet, real-value NEX asset, production
+> validator network, or production exchange is claimed.
 
 ## What actually works today (Phases 1–4)
 
@@ -65,9 +65,11 @@ An independent blockchain network (**Nexora Core**) and a **simulated** cryptocu
   three separate data directories, then forms the mesh, relays a transaction, shares one head, and
   restarts a node that had fallen three blocks behind.
 
-Not built yet: consensus beyond a documented single-validator simulation, the REST API, the explorer,
-and every part of the exchange. See [`docs/architecture.md`](docs/architecture.md) for the phase-by-phase
-status.
+Not built yet in the TypeScript prototype: Byzantine fault-tolerant consensus, its REST API, explorer,
+and exchange functionality. The separate Go SDK application has Cosmos SDK/CometBFT app wiring, but
+its current build/test status must be established by the SDK acceptance workflow; multi-validator
+consensus and exchange matching/settlement remain unverified or unimplemented. See
+[`docs/architecture.md`](docs/architecture.md), [`MIGRATION.md`](MIGRATION.md), and the Phase 1 audit.
 
 ## Requirements
 
