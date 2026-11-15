@@ -1,0 +1,59 @@
+name: Cosmos SDK validation
+
+on:
+  pull_request:
+    paths:
+      - "chain-sdk/**"
+      - ".github/workflows/cosmos-sdk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "chain-sdk/**"
+      - ".github/workflows/cosmos-sdk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmos-sdk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk:
+    name: Build, test and vet Cosmos SDK app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: chain-sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.10"
+          cache: true
+          cache-dependency-path: chain-sdk/go.sum
+
+      - name: Verify toolchain
+        run: |
+          go version
+          test "$(go env GOVERSION)" = "go1.26.10"
+
+      - name: Verify module checksums
+        run: go mod verify
+
+      - name: Run tests
+        run: go test -mod=readonly -timeout 30m ./...
+
+      - name: Run race tests
+        run: go test -mod=readonly -race -timeout 30m ./...
+
+      - name: Run go vet
+        run: go vet -mod=readonly ./...
+
+      - name: Build all packages
+        run: go build -mod=readonly ./...
