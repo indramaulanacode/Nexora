@@ -1459,13 +1459,16 @@ function ExplorerView({ query }: { query: string }) {
           </span>
         </div>
         <div className="endpoint-row">
-          <span>Chain RPC</span>
-          <code>Not configured</code>
-          <span className="availability">
+          <span>Cosmos SDK RPC</span>
+          <code>{chainRpcLabel}</code>
+          <span className={'availability ' + (chainStatus?.connected ? 'availability-live' : '')}>
             <i />
-            Unavailable
+            {chainStatus?.connected ? 'Connected' : chainStatus?.configured ? 'Offline' : 'Not configured'}
           </span>
         </div>
+        {chainStatus?.error ? (
+          <p className="table-footnote">{chainStatus.error}</p>
+        ) : null}
         <div className="endpoint-row">
           <span>Explorer API</span>
           <code>Not implemented</code>
@@ -1614,6 +1617,14 @@ function SettingRow({
     </div>
   );
 }
+type ChainRpcStatus = {
+  configured: boolean;
+  connected: boolean;
+  chainId: string | null;
+  latestBlockHeight: string | null;
+  error: string | null;
+};
+
 function SettingsView({
   wallet,
   onWallet,
@@ -1637,6 +1648,46 @@ function SettingsView({
   onNotifications: () => void;
   onConfirm: () => void;
 }) {
+  const [chainStatus, setChainStatus] = useState<ChainRpcStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function refreshChainStatus() {
+      try {
+        const response = await fetch('/api/network/status', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Network status request failed');
+        const status = (await response.json()) as ChainRpcStatus;
+        if (!cancelled) setChainStatus(status);
+      } catch {
+        if (!cancelled) {
+          setChainStatus({
+            configured: false,
+            connected: false,
+            chainId: null,
+            latestBlockHeight: null,
+            error: 'Unable to load network status'
+          });
+        }
+      }
+    }
+
+    void refreshChainStatus();
+    const interval = window.setInterval(() => void refreshChainStatus(), 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const chainRpcLabel = !chainStatus
+    ? 'Checking…'
+    : !chainStatus.configured
+      ? 'Not configured'
+      : chainStatus.connected
+        ? chainStatus.chainId + ' · height ' + chainStatus.latestBlockHeight
+        : 'Configured · offline';
+
   return (
     <>
       <Heading
@@ -1740,7 +1791,7 @@ function SettingsView({
                 Order market<strong>NEX/USDT simulated</strong>
               </span>
               <span>
-                Chain RPC<strong>Not connected</strong>
+                Cosmos SDK RPC<strong>{chainStatus?.connected ? 'Connected · ' + chainStatus.chainId : chainStatus?.configured ? 'Configured, offline' : 'Not configured'}</strong>
               </span>
               <span>
                 Build channel<strong>Prototype UI</strong>
