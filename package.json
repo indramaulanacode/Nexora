@@ -11,8 +11,7 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "chain"
+    "packages/*"
   ],
   "scripts": {
     "dev": "tsc -p tsconfig.json --noEmit --watch",

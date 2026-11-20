@@ -17,17 +17,24 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # node-version must satisfy engines.node (>=22.13.0): tests import
-      # node:sqlite, which does not exist before Node 22.5. npm-version must
-      # satisfy engines.npm (>=11.0.0): npm 10 omits the optional @rolldown
-      # native binding that vitest 5 needs, so `npm ci` yields an unrunnable
-      # tree. Repository .npmrc sets engine-strict, so a drift fails here
-      # loudly instead of producing a confusing native-binding error.
+      # Node 22 is required for node:sqlite; npm 11 is required because
+      # npm 10 omits the optional @rolldown native binding used by Vitest 5.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          npm-version: 11
           cache: npm
+
+      # setup-node does not support an npm-version input. Install npm 11
+      # explicitly, then fail early if the runner toolchain drifts.
+      - name: Install supported npm
+        run: npm install --global npm@11
+
+      - name: Verify toolchain
+        run: |
+          node --version
+          npm --version
+          node -e "const [major, minor] = process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 13)) process.exit(1)"
+          test "$(npm --version | cut -d. -f1)" -ge 11
 
       - run: npm ci
 
